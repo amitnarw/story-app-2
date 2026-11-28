@@ -21,40 +21,40 @@ export type Palette = {
 
 export const palettes: Record<Scheme, Palette> = {
   light: {
-    paper: '#F8F6F2',
-    surface: '#FFFFFF',
-    surface2: '#F2EFE9',
-    surface3: '#E6E1D8',
-    ink: '#161412',
-    inkSoft: '#38332E',
-    muted: '#7A7268',
-    line: '#DCD6CC',
-    warm: '#6A5847',
-    warmInk: '#FDFBF7',
-    control: '#EAE5DE',
-    controlInk: '#161412',
-    clay: '#946D4B',
-    accent: '#946D4B',
-    accentOn: '#FFFDFA',
-    danger: '#A33A2E',
+    paper: '#FBF8F3', // Creamy book page parchment
+    surface: '#FFFDF9', // Pristine book card surface
+    surface2: '#F3ECE1', // Soft warm spine line & elevated cards
+    surface3: '#E7DDD0',
+    ink: '#1A1715', // Warm dark book ink
+    inkSoft: '#443C35',
+    muted: '#85786B',
+    line: '#E2D9CC',
+    warm: '#5D4738',
+    warmInk: '#FAF7F2',
+    control: '#EFE8DC',
+    controlInk: '#1A1715',
+    clay: '#9C4A38', // Leather bookbinding crimson/terracotta
+    accent: '#8E3424', // Editorial crimson accent
+    accentOn: '#FFFFFF',
+    danger: '#A83226',
   },
   dark: {
-    paper: '#060606',
-    surface: '#1C1715',
-    surface2: '#352C27',
-    surface3: '#443831',
-    ink: '#F5EFE8',
-    inkSoft: '#D4CCC1',
-    muted: '#9E938B',
-    line: '#3D332D',
-    warm: '#625346',
-    warmInk: '#F6F1EA',
-    control: '#352C27',
-    controlInk: '#F5EFE8',
-    clay: '#C89B74',
-    accent: '#C89B74',
-    accentOn: '#161311',
-    danger: '#E0766A',
+    paper: '#0F0D0C', // Midnight espresso for night reading
+    surface: '#1C1715', // Elevated night surface
+    surface2: '#2A2320',
+    surface3: '#3D332E',
+    ink: '#F7F2EA', // Soft ivory ink
+    inkSoft: '#D6CCC0',
+    muted: '#998D83',
+    line: '#362D27',
+    warm: '#6B5445',
+    warmInk: '#F7F2EA',
+    control: '#2A2320',
+    controlInk: '#F7F2EA',
+    clay: '#E2785B', // Warm terracotta flame
+    accent: '#DE6B50',
+    accentOn: '#14100E',
+    danger: '#E5695C',
   },
 };
 

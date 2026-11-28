@@ -1,29 +1,29 @@
 import type { ExpoConfig } from 'expo/config';
 
 const config: ExpoConfig = {
-  name: 'Romantic Stories',
-  slug: 'romantic-stories',
-  version: '5.0.0',
+  name: 'Story App 2',
+  slug: 'story-app-2',
+  version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'romanticstories',
+  scheme: 'storyapp2',
   userInterfaceStyle: 'automatic',
-  backgroundColor: '#F7F2EA',
+  backgroundColor: '#FBF8F3',
   platforms: ['ios', 'android'],
   ios: {
     icon: './assets/images/icon.png',
     supportsTablet: true,
   },
   android: {
-    versionCode: 5,
+    versionCode: 1,
     adaptiveIcon: {
-      backgroundColor: '#F7F2EA',
+      backgroundColor: '#FBF8F3',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    package: 'kahaniya_app_in_hindi_offline.story_app_in_english.kahaniya_app.kahaniya_hindi_free',
+    package: 'com.storyapp2.stories',
   },
   web: {
     output: 'single',

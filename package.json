@@ -1,6 +1,6 @@
 {
-  "name": "romantic-stories",
-  "version": "5.0.0",
+  "name": "story-app-2",
+  "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/fraunces": "^0.4.1",

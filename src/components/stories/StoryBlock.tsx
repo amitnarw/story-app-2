@@ -6,6 +6,7 @@ import { layout } from '@/theme/scale';
 import { cn } from '@/lib/cn';
 import { useImageSize } from '@/lib/use-image-size';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useSettings } from '@/store/settings';
 
 type ParagraphProps = {
   text: string;
@@ -35,29 +36,64 @@ function firstCluster(text: string): string {
 
 export function ParagraphBlock({ text, dropCap, className }: ParagraphProps) {
   const { colors } = useTheme();
+  const readerFontSize = useSettings((state) => state.readerFontSize);
+
+  const fontStyle =
+    readerFontSize === 'xlarge'
+      ? { fontSize: 22, lineHeight: 36 }
+      : readerFontSize === 'large'
+        ? { fontSize: 19, lineHeight: 32 }
+        : { fontSize: 17, lineHeight: 28 };
 
   if (dropCap) {
     const first = firstCluster(text);
     const rest = text.slice(first.length);
     return (
-      <View className={cn('flex-row gap-2 mb-6', className)}>
+      <View className={cn('flex-row gap-2.5 mb-6 items-start', className)}>
+        <View
+          style={{
+            backgroundColor: colors.surface2,
+            borderColor: colors.clay,
+            borderWidth: 1,
+            borderRadius: 12,
+            paddingHorizontal: 12,
+            paddingVertical: 4,
+            marginTop: 2,
+            shadowColor: '#000',
+            shadowOpacity: 0.08,
+            shadowOffset: { width: 0, height: 2 },
+            shadowRadius: 4,
+            elevation: 2,
+          }}>
+          <AppText
+            variant="display"
+            font="display-bold"
+            className="text-[44px] leading-none"
+            style={{ color: colors.clay }}
+          >
+            {first}
+          </AppText>
+        </View>
         <AppText
-          variant="display"
-          tone="ink"
-          font="display-bold"
-          className="text-[56px] leading-none mt-2"
-          style={{ color: colors.clay }}
-        >
-          {first}
-        </AppText>
-        <AppText variant="body" tone="soft" className="flex-1 leading-relaxed">
+          variant="body"
+          tone="soft"
+          className="flex-1"
+          style={fontStyle}>
           {rest}
         </AppText>
       </View>
     );
   }
 
-  return <AppText variant="body" tone="soft" className={cn('mb-6', className)}>{text}</AppText>;
+  return (
+    <AppText
+      variant="body"
+      tone="soft"
+      className={cn('mb-6', className)}
+      style={fontStyle}>
+      {text}
+    </AppText>
+  );
 }
 
 type HeadingProps = {
@@ -66,14 +102,21 @@ type HeadingProps = {
 };
 
 export function HeadingBlock({ text, className }: HeadingProps) {
+  const { colors } = useTheme();
   return (
-    <AppText
-      variant="headline"
-      tone="ink"
-      className={cn('mb-6 mt-4', className)}
-    >
-      {text}
-    </AppText>
+    <View className={cn('mb-6 mt-8 items-center', className)}>
+      <View className="flex-row items-center gap-3 w-full">
+        <View className="flex-1 h-px" style={{ backgroundColor: colors.line }} />
+        <AppText
+          variant="headline"
+          tone="ink"
+          className="text-[20px] font-display-semibold px-2 text-center"
+        >
+          {text}
+        </AppText>
+        <View className="flex-1 h-px" style={{ backgroundColor: colors.line }} />
+      </View>
+    </View>
   );
 }
 
@@ -93,14 +136,29 @@ export function ImageBlock({ source, alt, className }: ImageBlockProps) {
   const height = width > 0 ? width / ratio : 0;
 
   return (
-    <View className={cn('w-full mb-6 items-center', className)}>
+    <View className={cn('w-full mb-8 items-center', className)}>
       {width > 0 ? (
-        <Image
-          source={source as any}
-          style={{ width, height, borderRadius: 20, backgroundColor: colors.surface2 }}
-          contentFit="contain"
-          accessibilityLabel={alt}
-        />
+        <View
+          style={{
+            width,
+            padding: 4,
+            borderRadius: 22,
+            backgroundColor: colors.surface2,
+            borderWidth: 1,
+            borderColor: colors.line,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.12,
+            shadowRadius: 10,
+            elevation: 4,
+          }}>
+          <Image
+            source={source as any}
+            style={{ width: width - 8, height: (width - 8) / ratio, borderRadius: 18 }}
+            contentFit="cover"
+            accessibilityLabel={alt}
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -113,13 +171,22 @@ type QuoteBlockProps = {
 };
 
 export function QuoteBlock({ text, cite, className }: QuoteBlockProps) {
+  const { colors } = useTheme();
   return (
-    <View className={cn('my-8 border-l border-clay pl-5', className)}>
-      <AppText variant="quote" tone="ink" className="max-w-[560px] mb-4">
-        {text}
+    <View
+      className={cn('my-8 pl-5 pr-4 py-4 rounded-r-2xl border-l-4', className)}
+      style={{
+        backgroundColor: colors.surface2,
+        borderLeftColor: colors.clay,
+      }}>
+      <AppText
+        variant="quote"
+        tone="ink"
+        className="max-w-[560px] text-[17px] leading-relaxed italic">
+        “{text}”
       </AppText>
       {cite && (
-        <AppText variant="small" tone="muted" className="mt-2">
+        <AppText variant="small" tone="muted" className="mt-2 text-right">
           — {cite}
         </AppText>
       )}
@@ -130,10 +197,13 @@ export function QuoteBlock({ text, cite, className }: QuoteBlockProps) {
 export function DividerBlock({ className }: { className?: string }) {
   const { colors } = useTheme();
   return (
-    <View
-      className={cn('my-10 h-px', className)}
-      style={{ backgroundColor: colors.line }}
-    />
+    <View className={cn('my-8 items-center justify-center flex-row gap-3', className)}>
+      <View className="w-12 h-px" style={{ backgroundColor: colors.line }} />
+      <AppText variant="caption" tone="muted" className="text-[13px] tracking-widest opacity-80">
+        ✦  ❦  ✦
+      </AppText>
+      <View className="w-12 h-px" style={{ backgroundColor: colors.line }} />
+    </View>
   );
 }
 

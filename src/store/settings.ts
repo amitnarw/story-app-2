@@ -8,6 +8,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 
 export const SETTINGS_KEY = 'loom.settings';
 
+export type ReaderFontSize = 'normal' | 'large' | 'xlarge';
+
 /**
  * Deliberately tiny. Everything a new user needs is on by default; the only
  * real gate is the one-button welcome screen.
@@ -20,6 +22,7 @@ type SettingsState = {
   theme: ThemePreference;
   haptics: boolean;
   language: Language;
+  readerFontSize: ReaderFontSize;
   /** Per-story timestamp (ms) until which narration is unlocked. */
   audioUnlockedUntil: Record<string, number>;
   /** False until the Hindi + Dark defaults have been applied once. */
@@ -30,6 +33,7 @@ type SettingsState = {
   setHaptics: (enabled: boolean) => void;
   setLanguage: (language: Language) => void;
   setMature: (enabled: boolean) => void;
+  setReaderFontSize: (size: ReaderFontSize) => void;
   /** Apply the requested first-run defaults once per install. */
   seedDefaults: () => void;
   /** Unlock a story's narration for `days` days. */
@@ -45,6 +49,7 @@ const defaults = {
   theme: 'dark' as ThemePreference,
   haptics: true,
   language: 'hi' as Language,
+  readerFontSize: 'normal' as ReaderFontSize,
   audioUnlockedUntil: {} as Record<string, number>,
   defaultsSeeded: false,
 };
@@ -60,6 +65,7 @@ export const useSettings = create<SettingsState>()(
       setHaptics: (haptics) => set({ haptics }),
       setLanguage: (language) => set({ language }),
       setMature: (mature) => set({ mature }),
+      setReaderFontSize: (readerFontSize) => set({ readerFontSize }),
       seedDefaults: () => set({ language: 'hi', theme: 'dark', defaultsSeeded: true }),
       unlockAudio: (slug, days) =>
         set((state) => ({

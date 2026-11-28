@@ -3,7 +3,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowUp, ChevronLeft, Heart } from 'lucide-react-native';
+import { ArrowUp, BookOpen, ChevronLeft, Heart, Type } from 'lucide-react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -23,10 +23,11 @@ import { Appear } from '@/components/ui/reveal';
 import { Screen } from '@/components/ui/screen';
 import { useStory } from '@/content';
 import { useIsFavorite, useLibrary } from '@/store/library';
-import { useSettings } from '@/store/settings';
+import { useSettings, type ReaderFontSize } from '@/store/settings';
 import { layout } from '@/theme/scale';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useI18n } from '@/i18n';
+import type { Language } from '@/i18n/types';
 import { useImageSize } from '@/lib/use-image-size';
 import { useNow } from '@/lib/use-now';
 
@@ -58,11 +59,18 @@ function NotFound() {
   );
 }
 
+const fontSizes: ReaderFontSize[] = ['normal', 'large', 'xlarge'];
+
 export default function StoryScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
 
   const story = useStory(slug);
   const adsConsented = useSettings((state) => state.adsConsented);
+  const activeLanguage = useSettings((state) => state.language);
+  const setLanguage = useSettings((state) => state.setLanguage);
+  const readerFontSize = useSettings((state) => state.readerFontSize);
+  const setReaderFontSize = useSettings((state) => state.setReaderFontSize);
+
   const audioUnlockedUntil = useSettings(
     (state) => state.audioUnlockedUntil[story?.slug ?? ''],
   );
@@ -76,14 +84,26 @@ export default function StoryScreen() {
   const scrollRef = useRef<any>(null);
   const scrollY = useSharedValue(0);
   const progress = useSharedValue(0);
+  const [progressState, setProgressState] = useState(0);
 
   const saved = useIsFavorite(story?.slug ?? '');
   const toggleFavorite = useLibrary((state) => state.toggleFavorite);
   const setReadingProgress = useLibrary((state) => state.setReadingProgress);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
 
-  // Running global block index across all chapters (resets per story).
+  const cycleFontSize = useCallback(() => {
+    const nextIdx = (fontSizes.indexOf(readerFontSize) + 1) % fontSizes.length;
+    setReaderFontSize(fontSizes[nextIdx]);
+  }, [readerFontSize, setReaderFontSize]);
+
+  const languages: { key: Language; label: string }[] = [
+    { key: 'hi', label: 'हिन्दी' },
+    { key: 'en', label: 'EN' },
+    { key: 'hinglish', label: 'Hinglish' },
+  ];
+
+  // Running global block index across all chapters
   const chapterBlockCounts = useMemo(
     () => story?.chapters.map((ch) => ch.blocks.length) ?? [],
     [story?.chapters],
@@ -96,9 +116,6 @@ export default function StoryScreen() {
     }, [] as number[]);
   }, [chapterBlockCounts]);
 
-  // Native ads are spread through the story at roughly the 1/3 and 2/3 marks,
-  // so every story shows two even when it is short. `total - 1` keeps the last
-  // block ad-free.
   const adAfterIndexes = useMemo(() => {
     const total = chapterBlockCounts.reduce((sum, count) => sum + count, 0);
     if (total < 2) return new Set<number>();
@@ -116,17 +133,19 @@ export default function StoryScreen() {
       const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
       scrollY.value = contentOffset.y;
       const scrollable = Math.max(contentSize.height - layoutMeasurement.height, 1);
-      progress.value = Math.min(1, Math.max(0, contentOffset.y / scrollable));
+      const curProgress = Math.min(1, Math.max(0, contentOffset.y / scrollable));
+      progress.value = curProgress;
+      setProgressState(curProgress);
     },
     [story],
   );
 
-  // Reset progress when story changes
   useEffect(() => {
     // eslint-disable-next-line react-hooks/immutability
     progress.value = 0;
     // eslint-disable-next-line react-hooks/immutability
     scrollY.value = 0;
+    setProgressState(0);
   }, [story?.slug]);
 
   const lastSaveTime = useRef(0);
@@ -141,8 +160,6 @@ export default function StoryScreen() {
     }
   }, [story, progress.value, setReadingProgress]);
 
-  // Count every exit from a story (header back, hardware back, swipe-down
-  // dismiss) so the interstitial frequency check sees all natural breaks.
   useEffect(() => () => markStoryClosedForInterstitial(), []);
 
   const scrollToTop = () => {
@@ -190,36 +207,89 @@ export default function StoryScreen() {
     return <NotFound />;
   }
 
+  const progressPercent = Math.round(progressState * 100);
+  const estMinsLeft = Math.max(1, Math.ceil(story.minutes * (1 - progressState)));
+
   return (
     <>
       <Screen
         edges={['top', 'bottom']}
         gradient
         style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center' }}>
-      {/* Sticky Top Header — the tinted fill doubles as the scroll progress bar */}
-      <View
-        className="relative overflow-hidden"
-        style={{ marginTop: -insets.top, paddingTop: insets.top }}>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            {
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              backgroundColor: colors.surface2,
-            },
-            animatedProgressStyle,
-          ]}
-        />
-        <View className="px-5 pt-2 pb-2">
-          <View className="flex-row items-center justify-between">
+        {/* Sticky Top Header with Ambient Progress Line & Controls */}
+        <View
+          className="relative overflow-hidden"
+          style={{
+            marginTop: -insets.top,
+            paddingTop: insets.top,
+            backgroundColor: colors.paper,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.line,
+          }}>
+          {/* Top Progress Bar */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                left: 0,
+                bottom: 0,
+                height: 2.5,
+                backgroundColor: colors.clay,
+                zIndex: 20,
+              },
+              animatedProgressStyle,
+            ]}
+          />
+
+          <View className="px-4 py-2 flex-row items-center justify-between">
+            {/* Back Button */}
             <IconButton icon={ChevronLeft} label={t('common.back')} onPress={close} />
-            <View className="flex-row items-center gap-3">
-              <AppText variant="caption" tone="muted">
-                {t('story.minRead', { minutes: story.minutes })}
-              </AppText>
+
+            {/* In-reader Language Switcher */}
+            <View
+              className="flex-row items-center rounded-full p-0.5 border"
+              style={{
+                backgroundColor: colors.surface2,
+                borderColor: colors.line,
+              }}>
+              {languages.map((l) => {
+                const active = activeLanguage === l.key;
+                return (
+                  <PressableScale
+                    key={l.key}
+                    scaleTo={0.92}
+                    haptic="select"
+                    onPress={() => setLanguage(l.key)}
+                    className="px-2 py-0.5 rounded-full"
+                    style={active ? { backgroundColor: colors.surface } : undefined}>
+                    <AppText
+                      variant="caption"
+                      className="text-[11px] font-sans-semibold"
+                      style={{ color: active ? colors.clay : colors.muted }}>
+                      {l.label}
+                    </AppText>
+                  </PressableScale>
+                );
+              })}
+            </View>
+
+            {/* Actions: Font Size Cycle & Bookmark */}
+            <View className="flex-row items-center gap-1">
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel="Adjust font size"
+                scaleTo={0.9}
+                haptic="select"
+                onPress={cycleFontSize}
+                className="h-9 px-2.5 rounded-xl border flex-row items-center gap-1"
+                style={{ backgroundColor: colors.surface2, borderColor: colors.line }}>
+                <Type size={13} color={colors.ink} />
+                <AppText variant="caption" className="text-[11px] font-sans-semibold uppercase">
+                  {readerFontSize === 'xlarge' ? 'XL' : readerFontSize === 'large' ? 'L' : 'M'}
+                </AppText>
+              </PressableScale>
+
               <IconButton
                 icon={Heart}
                 label={saved ? t('story.removeSaved') : t('story.saveStory')}
@@ -229,96 +299,160 @@ export default function StoryScreen() {
             </View>
           </View>
         </View>
-      </View>
 
-      <ScrollView
-        ref={scrollRef}
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}>
-        <View className="px-5">
-          {/* Title block at top */}
-          <Appear distance={16} className="mt-2">
-            <View className="flex-row items-center flex-wrap gap-2 mt-3">
-              <AppText variant="label">
-                {t('story.storyNumber', {
-                  number: String(story.order).padStart(2, '0'),
-                  tags: story.tags.join(' · '),
-                })}
+        {/* Reader Content */}
+        <ScrollView
+          ref={scrollRef}
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ paddingBottom: 32, flexGrow: 1 }}>
+          <View className="px-5">
+            {/* Book Header Section */}
+            <Appear distance={16} className="mt-4">
+              {/* Ornamental Book Flourish */}
+              <View className="items-center justify-center flex-row gap-2 mb-2">
+                <View className="w-8 h-px" style={{ backgroundColor: colors.line }} />
+                <AppText variant="label" tone="muted" className="text-[12px] tracking-widest uppercase">
+                  {activeLanguage === 'hi'
+                    ? `कहानी संख्या ${story.order}`
+                    : `CHAPTER ${String(story.order).padStart(2, '0')}`}
+                </AppText>
+                <View className="w-8 h-px" style={{ backgroundColor: colors.line }} />
+              </View>
+
+              {/* Story Title */}
+              <AppText
+                variant="display"
+                className="text-[26px] leading-[34px] font-display-bold text-center mt-1">
+                {story.title}
+              </AppText>
+
+              {/* Meta row: reading time & genre */}
+              <View className="flex-row items-center justify-center gap-3 mt-3">
+                <AppText variant="caption" tone="muted">
+                  ⏱ {story.minutes} min read
+                </AppText>
+                <AppText variant="caption" tone="muted">
+                  ·
+                </AppText>
+                <AppText variant="caption" tone="muted" className="capitalize">
+                  {story.genre}
+                </AppText>
+              </View>
+
+              {/* Audiobook Mini-Player if story has audio */}
+              {story.audio ? (
+                <View className="mt-5">
+                  <StoryAudioPlayer
+                    source={story.audio.source}
+                    locked={audioLocked}
+                    onRequestUnlock={requestAudioUnlock}
+                  />
+                </View>
+              ) : null}
+
+              {/* Summary / Epigraph block */}
+              {story.summary ? (
+                <View
+                  className="mt-6 p-4 rounded-2xl border"
+                  style={{
+                    backgroundColor: colors.surface,
+                    borderColor: colors.line,
+                  }}>
+                  <AppText variant="body" tone="soft" className="italic leading-relaxed text-center">
+                    “{story.summary}”
+                  </AppText>
+                </View>
+              ) : null}
+
+              {/* Floral Section Divider */}
+              <View className="my-8 items-center justify-center flex-row gap-3">
+                <View className="w-16 h-px" style={{ backgroundColor: colors.line }} />
+                <AppText variant="caption" tone="muted" className="text-[14px]">
+                  ❦
+                </AppText>
+                <View className="w-16 h-px" style={{ backgroundColor: colors.line }} />
+              </View>
+            </Appear>
+
+            {/* Chapters & Story Blocks */}
+            {story.chapters.map((chapter, chapterIndex) => (
+              <View key={chapterIndex}>
+                {chapter.title && (
+                  <Appear delay={chapterIndex * 40} className={chapterIndex === 0 ? 'mb-4' : 'mt-8 mb-4'}>
+                    <View className="items-center mb-3">
+                      <AppText variant="headline" className="text-[20px] font-display-semibold text-center">
+                        {chapter.title}
+                      </AppText>
+                    </View>
+                  </Appear>
+                )}
+                <View>
+                  {chapter.blocks.map((block, blockIndex) => {
+                    const globalIndex = chapterOffsets[chapterIndex] + blockIndex;
+                    return (
+                      <Fragment key={globalIndex}>
+                        <StoryBlock block={block} />
+                        {adsConsented && adAfterIndexes.has(globalIndex) && (
+                          <InlineNativeAdCard index={globalIndex} />
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+
+            {/* Closing Artwork */}
+            <View className="mt-8 items-center">
+              <ImageStory source={story.cover} alt={story.coverAlt} />
+            </View>
+
+            {/* Story End Flourish */}
+            <View className="mt-10 mb-4 items-center">
+              <AppText variant="caption" tone="muted" className="text-[13px] tracking-widest uppercase">
+                ✦  समाप्त · FINIS  ✦
               </AppText>
             </View>
-            <AppText variant="title" className="mt-2">
-              {story.title}
-            </AppText>
 
-            {/* Audio player directly under the title */}
-            {story.audio ? (
-              <View className="mt-4">
-                <StoryAudioPlayer
-                  source={story.audio.source}
-                  locked={audioLocked}
-                  onRequestUnlock={requestAudioUnlock}
-                />
-              </View>
-            ) : null}
-
-            <AppText variant="body" className="mt-3 max-w-[600px]">
-              {story.summary}
-            </AppText>
-          </Appear>
-
-          {/* Chapters */}
-          {story.chapters.map((chapter, chapterIndex) => (
-            <View key={chapterIndex}>
-              {chapter.title && (
-                <Appear delay={chapterIndex * 40} className={chapterIndex === 0 ? 'mt-6 mb-4' : 'mt-10 mb-4'}>
-                  <AppText variant="headline" className="text-[20px]">
-                    {chapter.title}
-                  </AppText>
-                </Appear>
-              )}
-              <View>
-                {chapter.blocks.map((block, blockIndex) => {
-                  const globalIndex = chapterOffsets[chapterIndex] + blockIndex;
-                  return (
-                    <Fragment key={globalIndex}>
-                      <StoryBlock block={block} />
-                      {adsConsented && adAfterIndexes.has(globalIndex) && (
-                        <InlineNativeAdCard index={globalIndex} />
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
-
-          {/* Cover thumbnail shown last */}
-          <View className="mt-8">
-            <ImageStory source={story.cover} alt={story.coverAlt} />
+            {/* Back to Top Button */}
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t('story.backToTopA11y')}
+              scaleTo={0.98}
+              onPress={scrollToTop}
+              className="mt-4 flex-row items-center justify-center gap-2 py-3 rounded-xl border"
+              style={{ backgroundColor: colors.surface2, borderColor: colors.line }}>
+              <ArrowUp size={16} color={colors.ink} strokeWidth={2} />
+              <AppText variant="small" tone="ink" font="sans-medium">
+                {t('story.backToTop')}
+              </AppText>
+            </PressableScale>
           </View>
-
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('story.backToTopA11y')}
-            scaleTo={0.98}
-            onPress={scrollToTop}
-            className="mt-6 flex-row items-center justify-center gap-2 py-4">
-            <ArrowUp size={17} color={colors.muted} strokeWidth={1.6} />
-            <AppText variant="small" tone="muted" font="sans-medium">
-              {t('story.backToTop')}
-            </AppText>
-          </PressableScale>
-        </View>
         </ScrollView>
 
-      {/* Sticky Bottom Banner Ad */}
-      <View className="items-center bg-surface">
-        <AdSlot variant="dock" />
-      </View>
+        {/* Sticky Reading Status Footer */}
+        <View
+          className="px-5 py-2 flex-row items-center justify-between border-t"
+          style={{
+            backgroundColor: colors.paper,
+            borderTopColor: colors.line,
+          }}>
+          <AppText variant="caption" tone="muted" className="text-[11.5px]">
+            {progressPercent}% completed
+          </AppText>
+          <AppText variant="caption" tone="muted" className="text-[11.5px]">
+            ~{estMinsLeft} min left
+          </AppText>
+        </View>
+
+        {/* Sticky Bottom Banner Ad */}
+        <View className="items-center bg-surface">
+          <AdSlot variant="dock" />
+        </View>
       </Screen>
 
       {unlockVisible && (
@@ -347,11 +481,26 @@ function ImageStory({ source, alt }: { source: any; alt: string }) {
   const width = Math.max(0, contentW);
   const height = width > 0 ? Math.min(width / ratio, 480) : 0;
   return width > 0 ? (
-    <Image
-      source={source}
-      style={{ width, height, borderRadius: 20, backgroundColor: colors.surface2 }}
-      contentFit="cover"
-      accessibilityLabel={alt}
-    />
+    <View
+      style={{
+        width,
+        padding: 4,
+        borderRadius: 22,
+        backgroundColor: colors.surface2,
+        borderWidth: 1,
+        borderColor: colors.line,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        elevation: 4,
+      }}>
+      <Image
+        source={source}
+        style={{ width: width - 8, height: (width - 8) / ratio, borderRadius: 18 }}
+        contentFit="cover"
+        accessibilityLabel={alt}
+      />
+    </View>
   ) : null;
 }
