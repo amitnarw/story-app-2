@@ -26,7 +26,8 @@ export const hinglish: Messages = {
     ageConfirm: 'Haan, main 18 saal ya usse zyada ka hoon.',
   },
   tabs: {
-    home: 'Home',
+    home: 'Kahaniyan',
+    saved: 'Favorites',
     settings: 'Settings',
   },
   home: {

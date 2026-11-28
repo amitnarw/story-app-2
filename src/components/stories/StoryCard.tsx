@@ -1,24 +1,16 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Headphones, Heart, Clock } from 'lucide-react-native';
+import { Headphones, Heart, BookOpen, Clock, Play } from 'lucide-react-native';
 
-import { useImageSize } from '@/lib/use-image-size';
 import { AppText } from '@/components/ui/app-text';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { Appear, staggerDelay } from '@/components/ui/reveal';
 import type { Story } from '@/content';
-import { useI18n } from '@/i18n';
 import { useIsFavorite, useLibrary, useReadingProgress } from '@/store/library';
 import { useTheme } from '@/theme/ThemeProvider';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { useSettings } from '@/store/settings';
+import { haptics } from '@/lib/haptics';
 
-const heartColor = '#FFFFFF';
-
-/**
- * Story card styled like a modern physical book cover with spine depth,
- * badges for audio and reading duration, and reading progress indicator.
- */
 export const StoryCard = function StoryCard({
   story,
   index,
@@ -30,187 +22,232 @@ export const StoryCard = function StoryCard({
   const saved = useIsFavorite(story.slug);
   const toggleFavorite = useLibrary((state) => state.toggleFavorite);
   const readingProgress = useReadingProgress(story.slug);
-  const { t } = useI18n();
-
-  const cardCoverSize = useImageSize(story.cardCover);
-  const cardRatio = cardCoverSize.size.ratio ?? 16 / 9;
-
-  const cardStyle: StyleProp<ViewStyle> = {
-    aspectRatio: cardRatio,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-  };
+  const language = useSettings((state) => state.language);
 
   const progressPercent = Math.round(readingProgress * 100);
 
+  const readLabel = language === 'en' ? 'Read' : language === 'hinglish' ? 'Padhein' : 'पढ़ें';
+  const listenLabel = language === 'en' ? 'Listen' : language === 'hinglish' ? 'Sunein' : 'सुनें';
+  const audioBadgeLabel = language === 'en' ? 'Audio Story' : language === 'hinglish' ? 'Audio Kahani' : 'ऑडियो कहानी';
+
   return (
-    <Appear delay={staggerDelay(index)} className="w-full">
+    <View
+      style={{
+        marginBottom: 16,
+        borderRadius: 20,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.line,
+        overflow: 'hidden',
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.35 : 0.07,
+        shadowRadius: 8,
+        elevation: 3,
+      }}>
+      {/* Top Cover Image */}
       <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={story.title}
-        scaleTo={0.965}
-        haptic="none"
-        onPress={() => router.push({ pathname: '/story/[slug]', params: { slug: story.slug } })}
-        className="w-full">
-        {/* Book Cover Frame */}
-        <View
-          className="w-full overflow-hidden"
-          style={[
-            cardStyle,
-            {
-              borderWidth: 1,
-              borderColor: colors.line,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: isDark ? 0.35 : 0.12,
-              shadowRadius: 10,
-              elevation: 6,
-            },
-          ]}>
+        scaleTo={0.98}
+        onPress={() => {
+          haptics.tap();
+          router.push({ pathname: '/story/[slug]', params: { slug: story.slug } });
+        }}>
+        <View style={{ width: '100%', height: 190, position: 'relative' }}>
           <Image
             source={story.cardCover as any}
             style={StyleSheet.absoluteFill as any}
             contentFit="cover"
-            transition={140}
             alt={story.title}
           />
 
-          {/* Realistic Book Spine Crease & Shading on left edge */}
-          <View
-            pointerEvents="none"
+          {/* Heart / Save Button */}
+          <Pressable
+            hitSlop={14}
+            onPress={(e) => {
+              e.stopPropagation();
+              haptics.tap();
+              toggleFavorite(story.slug);
+            }}
             style={{
               position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 14,
-              backgroundColor: 'rgba(0, 0, 0, 0.32)',
-              borderRightWidth: 1,
-              borderRightColor: 'rgba(255, 255, 255, 0.12)',
-            }}
-          />
-
-          {/* Top Badges */}
-          <View className="absolute left-4 top-3.5 flex-row items-center gap-1.5">
-            {story.audio ? (
-              <View
-                className="flex-row items-center gap-1 px-2.5 py-1 rounded-full"
-                style={{
-                  backgroundColor: 'rgba(20, 16, 14, 0.72)',
-                  borderColor: 'rgba(255, 255, 255, 0.15)',
-                  borderWidth: 0.5,
-                }}>
-                <Headphones size={12} color="#FFF" />
-                <AppText variant="caption" className="text-[11px] font-sans-medium text-white">
-                  Audio
-                </AppText>
-              </View>
-            ) : null}
-            <View
-              className="px-2.5 py-1 rounded-full"
-              style={{
-                backgroundColor: 'rgba(20, 16, 14, 0.72)',
-                borderColor: 'rgba(255, 255, 255, 0.15)',
-                borderWidth: 0.5,
-              }}>
-              <AppText variant="caption" className="text-[11px] font-sans-medium text-white capitalize">
-                {story.genre}
-              </AppText>
-            </View>
-          </View>
-
-          {/* Bookmark Button */}
-          <View className="absolute right-3.5 top-3.5">
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={
-                saved
-                  ? t('story.removeCardA11y', { title: story.title })
-                  : t('story.saveCardA11y', { title: story.title })
-              }
-              accessibilityState={{ selected: saved }}
-              scaleTo={0.82}
-              haptic="select"
-              onPress={(event) => {
-                event.stopPropagation();
-                toggleFavorite(story.slug);
-              }}
-              className="h-9 w-9 items-center justify-center">
-              <View
-                className="absolute inset-0 rounded-full"
-                style={{
-                  backgroundColor: 'rgba(20, 16, 14, 0.65)',
-                  borderColor: 'rgba(255, 255, 255, 0.15)',
-                  borderWidth: 0.5,
-                }}
-              />
-              <Heart
-                size={20}
-                color={heartColor}
-                fill={saved ? heartColor : 'transparent'}
-                strokeWidth={1.8}
-              />
-            </PressableScale>
-          </View>
-
-          {/* Bottom Duration Badge on Cover */}
-          <View className="absolute left-4 bottom-3 flex-row items-center gap-1 px-2.5 py-0.5 rounded-full"
-            style={{
-              backgroundColor: 'rgba(15, 13, 12, 0.72)',
-              borderColor: 'rgba(255, 255, 255, 0.1)',
-              borderWidth: 0.5,
+              top: 12,
+              right: 12,
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}>
-            <Clock size={11} color="#E5DFD7" />
-            <AppText variant="caption" className="text-[11px] text-[#E5DFD7]">
-              {story.minutes} min
-            </AppText>
-          </View>
-        </View>
+            <Heart
+              size={20}
+              color={saved ? '#EF4444' : '#FFFFFF'}
+              fill={saved ? '#EF4444' : 'none'}
+              strokeWidth={2.2}
+            />
+          </Pressable>
 
-        {/* Title & Metadata below the book */}
-        <View className="mt-2.5 px-1.5">
-          <AppText
-            variant="headline"
-            numberOfLines={2}
-            tone="ink"
-            style={{ color: colors.ink }}
-            className="w-full text-[17px] font-display-semibold leading-snug">
-            {story.title}
-          </AppText>
-
-          {/* Reading Progress bar if in progress */}
-          {readingProgress > 0 && (
-            <View className="mt-2 flex-row items-center gap-2">
-              <View
-                className="flex-1 h-1.5 rounded-full overflow-hidden"
-                style={{ backgroundColor: colors.surface2 }}>
-                <View
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${Math.min(100, Math.max(5, progressPercent))}%`,
-                    backgroundColor: colors.clay,
-                  }}
-                />
-              </View>
-              <AppText variant="caption" tone="muted" className="text-[11px]">
-                {progressPercent}%
+          {/* Audio Badge on Image */}
+          {story.audio && (
+            <View
+              style={{
+                position: 'absolute',
+                top: 12,
+                left: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                backgroundColor: 'rgba(16, 185, 129, 0.95)',
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 99,
+              }}>
+              <Headphones size={13} color="#FFFFFF" strokeWidth={2.5} />
+              <AppText style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }}>
+                {audioBadgeLabel}
               </AppText>
             </View>
           )}
 
-          {story.summary ? (
-            <AppText
-              variant="caption"
-              numberOfLines={1}
-              tone="muted"
-              className="mt-1 text-[13px]">
-              {story.summary}
+          {/* Time Badge on bottom right of image */}
+          <View
+            style={{
+              position: 'absolute',
+              bottom: 10,
+              right: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              backgroundColor: 'rgba(0, 0, 0, 0.75)',
+              paddingHorizontal: 9,
+              paddingVertical: 4,
+              borderRadius: 99,
+            }}>
+            <Clock size={12} color="#FFFFFF" />
+            <AppText style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>
+              {story.minutes} {language === 'en' ? 'min' : 'मिनट'}
             </AppText>
-          ) : null}
+          </View>
         </View>
       </PressableScale>
-    </Appear>
+
+      {/* Story Details & Big Buttons */}
+      <View style={{ padding: 16 }}>
+        {/* Title */}
+        <Pressable
+          onPress={() => {
+            haptics.tap();
+            router.push({ pathname: '/story/[slug]', params: { slug: story.slug } });
+          }}>
+          <AppText
+            numberOfLines={2}
+            style={{
+              fontSize: 18,
+              fontWeight: '800',
+              color: colors.ink,
+              lineHeight: 25,
+              marginBottom: 6,
+            }}>
+            {story.title}
+          </AppText>
+        </Pressable>
+
+        {/* Short Preview */}
+        <AppText
+          numberOfLines={2}
+          style={{
+            fontSize: 13.5,
+            color: colors.inkSoft,
+            lineHeight: 20,
+            marginBottom: 14,
+          }}>
+          {story.preview}
+        </AppText>
+
+        {/* Reading Progress Line (if started) */}
+        {progressPercent > 0 && (
+          <View style={{ marginBottom: 12 }}>
+            <View
+              style={{
+                height: 5,
+                borderRadius: 3,
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)',
+                overflow: 'hidden',
+                marginBottom: 4,
+              }}>
+              <View
+                style={{
+                  height: '100%',
+                  width: `${progressPercent}%`,
+                  backgroundColor: colors.accent,
+                  borderRadius: 3,
+                }}
+              />
+            </View>
+            <AppText style={{ fontSize: 11, color: colors.muted, fontWeight: '600' }}>
+              {progressPercent}% {language === 'en' ? 'read' : 'पढ़ा हुआ'}
+            </AppText>
+          </View>
+        )}
+
+        {/* Big Friendly Action Buttons */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {/* Read Button */}
+          <PressableScale
+            scaleTo={0.96}
+            onPress={() => {
+              haptics.tap();
+              router.push({ pathname: '/story/[slug]', params: { slug: story.slug } });
+            }}
+            style={{
+              flex: 1,
+              backgroundColor: colors.accent,
+              borderRadius: 14,
+              paddingVertical: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              shadowColor: colors.accent,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.3,
+              shadowRadius: 4,
+              elevation: 2,
+            }}>
+            <BookOpen size={18} color="#FFFFFF" strokeWidth={2.2} />
+            <AppText style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
+              {readLabel}
+            </AppText>
+          </PressableScale>
+
+          {/* Listen Button (if audio available) */}
+          {story.audio && (
+            <PressableScale
+              scaleTo={0.96}
+              onPress={() => {
+                haptics.tap();
+                router.push({ pathname: '/story/[slug]', params: { slug: story.slug } });
+              }}
+              style={{
+                flex: 1,
+                backgroundColor: isDark ? '#1F2937' : '#ECFDF5',
+                borderWidth: 1.5,
+                borderColor: '#10B981',
+                borderRadius: 14,
+                paddingVertical: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}>
+              <Play size={16} color="#10B981" fill="#10B981" />
+              <AppText style={{ fontSize: 15, fontWeight: '800', color: '#10B981' }}>
+                {listenLabel}
+              </AppText>
+            </PressableScale>
+          )}
+        </View>
+      </View>
+    </View>
   );
 };
-
-StoryCard.displayName = 'StoryCard';

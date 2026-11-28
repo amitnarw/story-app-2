@@ -1,24 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
-import { BlurTargetView } from 'expo-blur';
 import { useIsFocused } from 'expo-router';
 
 import { hasInterstitialTrigger, useInterstitial } from '@/ads/adManager';
 import { adConfig } from '@/ads/config';
 import { TabBar } from '@/components/nav/tab-bar';
 import { HomeScreen } from '@/components/screens/HomeScreen';
+import { ShelfScreen } from '@/components/screens/ShelfScreen';
 import { SettingsScreen } from '@/components/screens/SettingsScreen';
 import { Screen } from '@/components/ui/screen';
-import { useUIStore } from '@/store/ui';
+import { useUIStore, type TabIndex } from '@/store/ui';
 
-/**
- * The `/home` route hosts the swipeable pager: Home and Settings are pages
- * you can swipe between, with a floating tab bar on top.
- */
 export default function TabsPagerScreen() {
   const { width } = useWindowDimensions();
   const pagerRef = useRef<ScrollViewInstance | null>(null);
-  const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const setActiveTab = useUIStore((state) => state.setActiveTab);
   const interstitialRequestId = useUIStore((state) => state.interstitialRequestId);
@@ -27,10 +22,7 @@ export default function TabsPagerScreen() {
   const { show } = useInterstitial({ firstOpen: false });
   const isFocused = useIsFocused();
 
-  // Natural break: a story was closed. Show the interstitial once the pager is
-  // on the Home tab, so it never interrupts a Settings swipe. A short delay
-  // lets the story modal finish dismissing first, and a few quick retries
-  // cover the ad bridge still registering after a cold start.
+  // Natural break interstitial
   useEffect(() => {
     if (interstitialRequestId === 0) return;
     if (interstitialRequestId === interstitialHandledId) return;
@@ -47,14 +39,11 @@ export default function TabsPagerScreen() {
         attempts += 1;
         if (attempts <= 5) {
           timer = setTimeout(tryShow, 1000);
-        } else {
-          console.log('[ads] interstitial bridge never became ready');
         }
         return;
       }
       markInterstitialHandled(interstitialRequestId);
       const zone = adConfig.zones.interstitial;
-      console.log('[ads] showing interstitial', zone);
       if (zone) void show(zone);
     };
 
@@ -74,8 +63,8 @@ export default function TabsPagerScreen() {
 
   const onChangeTab = useCallback(
     (index: number) => {
-      if (index !== 0 && index !== 1) return;
-      setActiveTab(index === 0 ? 0 : 1);
+      if (index < 0 || index > 2) return;
+      setActiveTab(index as TabIndex);
       pagerRef.current?.scrollTo({ x: index * width, animated: true });
     },
     [width, setActiveTab],
@@ -84,8 +73,8 @@ export default function TabsPagerScreen() {
   const onPagerScroll = useCallback(
     (event: { nativeEvent: { contentOffset: { x: number } } }) => {
       const idx = Math.round(event.nativeEvent.contentOffset.x / width);
-      if (idx === 0 || idx === 1) {
-        setActiveTab(idx === 0 ? 0 : 1);
+      if (idx >= 0 && idx <= 2) {
+        setActiveTab(idx as TabIndex);
       }
       setActiveIndex((prev) => (prev === idx ? prev : idx));
     },
@@ -94,8 +83,6 @@ export default function TabsPagerScreen() {
 
   const homeRequestId = useUIStore((state) => state.homeRequestId);
 
-  // Hardware back on the Settings tab asks the pager to return to Home.
-  // `onPagerScroll` syncs the local tab index while the pager animates.
   useEffect(() => {
     if (homeRequestId === 0) return;
     pagerRef.current?.scrollTo({ x: 0, animated: true });
@@ -103,27 +90,28 @@ export default function TabsPagerScreen() {
 
   return (
     <Screen edges={['top', 'left', 'right']} className="flex-1">
-      <BlurTargetView ref={blurTargetRef} style={{ flex: 1 }}>
-        <ScrollView
-          ref={pagerRef}
-          horizontal
-          pagingEnabled
-          nestedScrollEnabled
-          className="flex-1"
-          showsHorizontalScrollIndicator={false}
-          scrollEventThrottle={16}
-          onScroll={onPagerScroll as never}
-          onMomentumScrollEnd={onPagerScroll as never}>
-          <View style={{ width }}>
-            <HomeScreen />
-          </View>
-          <View style={{ width }}>
-            <SettingsScreen />
-          </View>
-        </ScrollView>
-      </BlurTargetView>
+      <ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        nestedScrollEnabled
+        className="flex-1"
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={onPagerScroll as never}
+        onMomentumScrollEnd={onPagerScroll as never}>
+        <View style={{ width }}>
+          <HomeScreen />
+        </View>
+        <View style={{ width }}>
+          <ShelfScreen />
+        </View>
+        <View style={{ width }}>
+          <SettingsScreen />
+        </View>
+      </ScrollView>
 
-      <TabBar activeIndex={activeIndex} onChangeTab={onChangeTab} blurTarget={blurTargetRef} />
+      <TabBar activeIndex={activeIndex} onChangeTab={onChangeTab} />
     </Screen>
   );
 }

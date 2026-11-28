@@ -25,7 +25,8 @@ export const hi: Messages = {
     ageConfirm: 'हाँ, मैं 18 वर्ष या उससे अधिक आयु का हूँ।',
   },
   tabs: {
-    home: 'होम',
+    home: 'कहानियाँ',
+    saved: 'पसंदीदा',
     settings: 'सेटिंग्स',
   },
   home: {

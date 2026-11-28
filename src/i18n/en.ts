@@ -22,7 +22,8 @@ export const en = {
     ageConfirm: 'Yes, I am 18 or older',
   },
   tabs: {
-    home: 'Home',
+    home: 'Stories',
+    saved: 'Saved',
     settings: 'Settings',
   },
   home: {

@@ -6,15 +6,13 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
 } from 'expo-audio';
-import { Pause, Play } from 'lucide-react-native';
+import { Pause, Play, Headphones } from 'lucide-react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { useIsOnline } from '@/lib/use-online';
-import { useI18n } from '@/i18n';
+import { useSettings } from '@/store/settings';
 import { useTheme } from '@/theme/ThemeProvider';
-
-const SKIP_SECONDS = 15;
+import { haptics } from '@/lib/haptics';
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
@@ -25,26 +23,18 @@ function formatTime(seconds: number): string {
 
 type StoryAudioPlayerProps = {
   source: AudioSource;
-  /** True when this story's narration is still locked. */
   locked: boolean;
-  /** Called when the user taps play while locked. */
   onRequestUnlock: () => void;
 };
 
-/**
- * Narration player shown as a card under the story title. Play/pause and a
- * draggable seek line. The player is owned by this component, so leaving the
- * story releases it and stops playback.
- */
 export function StoryAudioPlayer({
   source,
   locked,
   onRequestUnlock,
 }: StoryAudioPlayerProps) {
-  const { t } = useI18n();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const language = useSettings((state) => state.language);
 
-  const isOnline = useIsOnline();
   const player = useAudioPlayer(source, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
 
@@ -52,11 +42,25 @@ export function StoryAudioPlayer({
   const [scrub, setScrub] = useState<number | null>(null);
   const scrubRef = useRef<number | null>(null);
   const wasPlayingRef = useRef(false);
-  const pendingPlayRef = useRef(false);
 
   const duration = Number.isFinite(status.duration) ? status.duration : 0;
   const position = scrub ?? status.currentTime;
   const ratio = duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0;
+
+  const audioTitle =
+    language === 'en'
+      ? 'Voice Story Narration'
+      : language === 'hinglish'
+      ? 'Aawaz mein Suniye'
+      : 'आवाज़ में कहानी सुनें';
+
+  const playBtnText = status.playing
+    ? language === 'en'
+      ? 'Pause Audio'
+      : 'ऑडियो रोकें'
+    : language === 'en'
+    ? 'Play Audio'
+    : 'ऑडियो चलाएँ';
 
   useEffect(() => {
     void setAudioModeAsync({
@@ -79,13 +83,12 @@ export function StoryAudioPlayer({
   );
 
   const toggle = useCallback(() => {
+    haptics.tap();
     if (status.playing) {
       player.pause();
       return;
     }
     if (locked) {
-      // Ask first; the parent unlocks and `locked` flips, which auto-plays.
-      pendingPlayRef.current = true;
       onRequestUnlock();
       return;
     }
@@ -94,59 +97,7 @@ export function StoryAudioPlayer({
       return;
     }
     player.play();
-  }, [
-    player,
-    seekTo,
-    locked,
-    onRequestUnlock,
-    status.playing,
-    status.didJustFinish,
-    status.currentTime,
-    duration,
-  ]);
-
-  // Start playback as soon as the story's audio becomes unlocked.
-  useEffect(() => {
-    if (locked || !pendingPlayRef.current) return;
-    pendingPlayRef.current = false;
-    player.play();
-  }, [locked, player]);
-
-  // The app is online only: pause narration when the connection drops.
-  useEffect(() => {
-    if (!isOnline && status.playing) {
-      player.pause();
-    }
-  }, [isOnline, status.playing, player]);
-
-  const skip = useCallback(
-    (delta: number) => {
-      const base = scrubRef.current ?? status.currentTime;
-      const target = Math.min(Math.max(base + delta, 0), duration || base + delta);
-      void seekTo(target);
-    },
-    [seekTo, status.currentTime, duration],
-  );
-
-  const seekFromX = useCallback(
-    (x: number) => {
-      if (!trackWidth || !duration) return;
-      const nextRatio = Math.min(1, Math.max(0, x / trackWidth));
-      const next = nextRatio * duration;
-      scrubRef.current = next;
-      setScrub(next);
-    },
-    [trackWidth, duration],
-  );
-
-  const beginScrub = useCallback(
-    (x: number) => {
-      wasPlayingRef.current = status.playing;
-      if (status.playing) player.pause();
-      seekFromX(x);
-    },
-    [player, seekFromX, status.playing],
-  );
+  }, [player, seekTo, locked, onRequestUnlock, status.playing, status.didJustFinish, status.currentTime, duration]);
 
   const commitSeek = useCallback(() => {
     const value = scrubRef.current;
@@ -160,97 +111,114 @@ export function StoryAudioPlayer({
 
   const responder = useMemo(
     () =>
-      // eslint-disable-next-line react-hooks/refs
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (event) => beginScrub(event.nativeEvent.locationX),
-        onPanResponderMove: (event) => seekFromX(event.nativeEvent.locationX),
+        onPanResponderGrant: (event) => {
+          if (trackWidth <= 0 || duration <= 0) return;
+          wasPlayingRef.current = status.playing;
+          player.pause();
+          const target = (Math.max(0, Math.min(trackWidth, event.nativeEvent.locationX)) / trackWidth) * duration;
+          scrubRef.current = target;
+          setScrub(target);
+        },
+        onPanResponderMove: (event) => {
+          if (trackWidth <= 0 || duration <= 0) return;
+          const target = (Math.max(0, Math.min(trackWidth, event.nativeEvent.locationX)) / trackWidth) * duration;
+          scrubRef.current = target;
+          setScrub(target);
+        },
         onPanResponderRelease: () => commitSeek(),
         onPanResponderTerminate: () => commitSeek(),
       }),
-    [beginScrub, seekFromX, commitSeek],
+    [trackWidth, duration, status.playing, player, commitSeek],
   );
 
   return (
-    <View className="mb-4">
-      <View className="flex-row items-center gap-4 py-1">
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel={status.playing ? t('audio.pause') : t('audio.play')}
-          scaleTo={0.9}
-          onPress={toggle}
-          className="h-[52px] w-[52px] items-center justify-center rounded-full bg-clay"
-          style={{ backgroundColor: colors.clay }}>
-          {status.playing ? (
-            <Pause size={22} color={colors.accentOn} fill={colors.accentOn} />
-          ) : (
-            <Play size={22} color={colors.accentOn} fill={colors.accentOn} />
-          )}
-        </PressableScale>
-
-        <View className="flex-1 min-w-0">
-          <AppText variant="label" tone="ink" numberOfLines={1} className="text-[13px]">
-            {t('audio.listen')}
+    <View
+      style={{
+        borderRadius: 18,
+        backgroundColor: isDark ? '#1F2937' : '#ECFDF5',
+        borderWidth: 1.5,
+        borderColor: '#10B981',
+        padding: 16,
+        marginBottom: 20,
+      }}>
+      {/* Header */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Headphones size={18} color="#10B981" strokeWidth={2.5} />
+          <AppText style={{ fontSize: 14, fontWeight: '800', color: colors.ink }}>
+            {audioTitle}
           </AppText>
-          <View className="mt-1 flex-row items-center gap-2">
-            <AppText variant="caption" tone="muted" className="text-[11px] tabular-nums">
-              {formatTime(position)} / {formatTime(duration)}
-            </AppText>
-            <View className="shrink-0 rounded-full bg-control px-2 py-[1px]">
-              <AppText
-                variant="caption"
-                tone="muted"
-                numberOfLines={1}
-                className="text-[10px]">
-                {t('audio.hindi')}
-              </AppText>
-            </View>
-          </View>
-
-          <View
-            {...responder.panHandlers}
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel={t('audio.seek')}
-            accessibilityValue={{
-              min: 0,
-              max: Math.round(duration),
-              now: Math.round(position),
-            }}
-            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-            onAccessibilityAction={(event) =>
-              skip(event.nativeEvent.actionName === 'increment' ? SKIP_SECONDS : -SKIP_SECONDS)
-            }
-            onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
-            className="mt-2 h-6 justify-center pr-1">
-            <View
-              pointerEvents="none"
-              className="h-[3px] w-full overflow-hidden rounded-full bg-line">
-              <View
-                style={{
-                  width: `${ratio * 100}%`,
-                  height: '100%',
-                  backgroundColor: colors.clay,
-                }}
-              />
-            </View>
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                left: `${ratio * 100}%`,
-                marginLeft: -5,
-                width: 10,
-                height: 10,
-                borderRadius: 5,
-                backgroundColor: colors.clay,
-              }}
-            />
-          </View>
         </View>
+        <AppText style={{ fontSize: 12, fontWeight: '700', color: '#10B981' }}>
+          {formatTime(position)} / {formatTime(duration)}
+        </AppText>
       </View>
+
+      {/* Progress Track */}
+      <View
+        {...responder.panHandlers}
+        onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
+        style={{ height: 26, justifyContent: 'center', marginBottom: 8 }}>
+        <View
+          pointerEvents="none"
+          style={{
+            height: 6,
+            width: '100%',
+            borderRadius: 3,
+            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#D1FAE5',
+            overflow: 'hidden',
+          }}>
+          <View
+            style={{
+              width: `${ratio * 100}%`,
+              height: '100%',
+              backgroundColor: '#10B981',
+              borderRadius: 3,
+            }}
+          />
+        </View>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: `${ratio * 100}%`,
+            marginLeft: -8,
+            width: 16,
+            height: 16,
+            borderRadius: 8,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 3,
+            borderColor: '#10B981',
+          }}
+        />
+      </View>
+
+      {/* Big Play / Pause Button with Text */}
+      <PressableScale
+        scaleTo={0.96}
+        onPress={toggle}
+        style={{
+          backgroundColor: '#10B981',
+          borderRadius: 14,
+          paddingVertical: 12,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+        }}>
+        {status.playing ? (
+          <Pause size={20} color="#FFFFFF" fill="#FFFFFF" />
+        ) : (
+          <Play size={20} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 2 }} />
+        )}
+        <AppText style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
+          {playBtnText}
+        </AppText>
+      </PressableScale>
     </View>
   );
 }

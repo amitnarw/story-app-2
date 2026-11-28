@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type TabIndex = 0 | 1;
+export type TabIndex = 0 | 1 | 2;
 
 type UIState = {
   activeTab: TabIndex;
