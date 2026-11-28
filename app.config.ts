@@ -23,7 +23,7 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    package: 'com.storyapp2.stories',
+    package: 'com.storyapp2',
   },
   web: {
     output: 'single',
