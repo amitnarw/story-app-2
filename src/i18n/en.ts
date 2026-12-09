@@ -33,6 +33,13 @@ export const en = {
     a11ySearch: 'Search',
     a11ySaved: 'Saved stories',
     a11yTheme: 'Theme toggle',
+    all: 'All',
+    audio: 'Audio',
+    read: 'Read',
+    startReading: 'Start reading',
+    continueReading: 'Continue reading',
+    greeting: 'Good evening',
+    greetingBody: 'Pick up where you left off',
   },
   settings: {
     title: 'Settings',

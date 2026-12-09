@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import type { AudioSource } from 'expo-audio';
 import {
@@ -32,7 +32,7 @@ export function StoryAudioPlayer({
   locked,
   onRequestUnlock,
 }: StoryAudioPlayerProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const language = useSettings((state) => state.language);
 
   const player = useAudioPlayer(source, { updateInterval: 250 });
@@ -42,6 +42,11 @@ export function StoryAudioPlayer({
   const [scrub, setScrub] = useState<number | null>(null);
   const scrubRef = useRef<number | null>(null);
   const wasPlayingRef = useRef(false);
+  const trackWidthRef = useRef(0);
+  const durationRef = useRef(0);
+  const statusPlayingRef = useRef(false);
+  const seekToRef = useRef<(seconds: number, resume?: boolean) => void>(() => {});
+  const pendingPlayRef = useRef(false);
 
   const duration = Number.isFinite(status.duration) ? status.duration : 0;
   const position = scrub ?? status.currentTime;
@@ -82,6 +87,19 @@ export function StoryAudioPlayer({
     [player],
   );
 
+  useEffect(() => {
+    trackWidthRef.current = trackWidth;
+  }, [trackWidth]);
+  useEffect(() => {
+    durationRef.current = duration;
+  }, [duration]);
+  useEffect(() => {
+    statusPlayingRef.current = status.playing;
+  }, [status.playing]);
+  useEffect(() => {
+    seekToRef.current = seekTo;
+  }, [seekTo]);
+
   const toggle = useCallback(() => {
     haptics.tap();
     if (status.playing) {
@@ -89,6 +107,7 @@ export function StoryAudioPlayer({
       return;
     }
     if (locked) {
+      pendingPlayRef.current = true;
       onRequestUnlock();
       return;
     }
@@ -99,6 +118,12 @@ export function StoryAudioPlayer({
     player.play();
   }, [player, seekTo, locked, onRequestUnlock, status.playing, status.didJustFinish, status.currentTime, duration]);
 
+  useEffect(() => {
+    if (locked || !pendingPlayRef.current) return;
+    pendingPlayRef.current = false;
+    player.play();
+  }, [locked, player]);
+
   const commitSeek = useCallback(() => {
     const value = scrubRef.current;
     const shouldResume = wasPlayingRef.current;
@@ -106,61 +131,64 @@ export function StoryAudioPlayer({
     wasPlayingRef.current = false;
     setScrub(null);
     if (value === null) return;
-    void seekTo(value, shouldResume);
-  }, [seekTo]);
+    void seekToRef.current(value, shouldResume);
+  }, []);
 
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (event) => {
-          if (trackWidth <= 0 || duration <= 0) return;
-          wasPlayingRef.current = status.playing;
-          player.pause();
-          const target = (Math.max(0, Math.min(trackWidth, event.nativeEvent.locationX)) / trackWidth) * duration;
-          scrubRef.current = target;
-          setScrub(target);
-        },
-        onPanResponderMove: (event) => {
-          if (trackWidth <= 0 || duration <= 0) return;
-          const target = (Math.max(0, Math.min(trackWidth, event.nativeEvent.locationX)) / trackWidth) * duration;
-          scrubRef.current = target;
-          setScrub(target);
-        },
-        onPanResponderRelease: () => commitSeek(),
-        onPanResponderTerminate: () => commitSeek(),
-      }),
-    [trackWidth, duration, status.playing, player, commitSeek],
-  );
+  const [responder, setResponder] = useState<any>(null);
+
+  useEffect(() => {
+    const r = PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (event) => {
+        const tw = trackWidthRef.current;
+        const dur = durationRef.current;
+        if (tw <= 0 || dur <= 0) return;
+        wasPlayingRef.current = statusPlayingRef.current;
+        player.pause();
+        const target = (Math.max(0, Math.min(tw, event.nativeEvent.locationX)) / tw) * dur;
+        scrubRef.current = target;
+        setScrub(target);
+      },
+      onPanResponderMove: (event) => {
+        const tw = trackWidthRef.current;
+        const dur = durationRef.current;
+        if (tw <= 0 || dur <= 0) return;
+        const target = (Math.max(0, Math.min(tw, event.nativeEvent.locationX)) / tw) * dur;
+        scrubRef.current = target;
+        setScrub(target);
+      },
+      onPanResponderRelease: () => commitSeek(),
+      onPanResponderTerminate: () => commitSeek(),
+    });
+    setResponder(r);
+  }, [player, commitSeek]);
 
   return (
     <View
       style={{
         borderRadius: 18,
-        backgroundColor: isDark ? '#1F2937' : '#ECFDF5',
-        borderWidth: 1.5,
-        borderColor: '#10B981',
+        backgroundColor: colors.surface2,
         padding: 16,
         marginBottom: 20,
       }}>
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Headphones size={18} color="#10B981" strokeWidth={2.5} />
+          <Headphones size={18} color={colors.accent} strokeWidth={2.2} />
           <AppText style={{ fontSize: 14, fontWeight: '800', color: colors.ink }}>
             {audioTitle}
           </AppText>
         </View>
-        <AppText style={{ fontSize: 12, fontWeight: '700', color: '#10B981' }}>
+        <AppText style={{ fontSize: 12, fontWeight: '600', color: colors.accent }}>
           {formatTime(position)} / {formatTime(duration)}
         </AppText>
       </View>
 
       {/* Progress Track */}
       <View
-        {...responder.panHandlers}
+        {...(responder?.panHandlers ?? {})}
         onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
         style={{ height: 26, justifyContent: 'center', marginBottom: 8 }}>
         <View
@@ -169,14 +197,14 @@ export function StoryAudioPlayer({
             height: 6,
             width: '100%',
             borderRadius: 3,
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.15)' : '#D1FAE5',
+            backgroundColor: colors.surface3,
             overflow: 'hidden',
           }}>
           <View
             style={{
               width: `${ratio * 100}%`,
               height: '100%',
-              backgroundColor: '#10B981',
+              backgroundColor: colors.accent,
               borderRadius: 3,
             }}
           />
@@ -190,9 +218,7 @@ export function StoryAudioPlayer({
             width: 16,
             height: 16,
             borderRadius: 8,
-            backgroundColor: '#FFFFFF',
-            borderWidth: 3,
-            borderColor: '#10B981',
+            backgroundColor: colors.accent,
           }}
         />
       </View>
@@ -202,7 +228,7 @@ export function StoryAudioPlayer({
         scaleTo={0.96}
         onPress={toggle}
         style={{
-          backgroundColor: '#10B981',
+          backgroundColor: colors.accent,
           borderRadius: 14,
           paddingVertical: 12,
           flexDirection: 'row',

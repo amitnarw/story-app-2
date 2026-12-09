@@ -45,8 +45,6 @@ export const StoryRow = function StoryRow({
         style={{
           backgroundColor: colors.surface,
           borderRadius: 20,
-          borderWidth: 1,
-          borderColor: colors.line,
           minHeight: 100,
           paddingHorizontal: 18,
           paddingVertical: 16,

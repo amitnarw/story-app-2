@@ -1,34 +1,33 @@
 import { useMemo } from 'react';
-import { FlatList, View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Bookmark, BookmarkCheck, BookOpen, Clock, Sparkles, Trash2, ArrowRight } from 'lucide-react-native';
+import { Heart, Play } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useStories, type Story } from '@/content';
+import { useStories } from '@/content';
 import { useLibrary } from '@/store/library';
 import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/components/ui/app-text';
 import { PressableScale } from '@/components/ui/pressable-scale';
+import { useI18n } from '@/i18n';
 import { haptics } from '@/lib/haptics';
 
 export function ShelfScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const { t } = useI18n();
   const allStories = useStories();
   const insets = useSafeAreaInsets();
 
   const favorites = useLibrary((state) => state.favorites);
   const readingProgress = useLibrary((state) => state.readingProgress);
-  const toggleFavorite = useLibrary((state) => state.toggleFavorite);
 
-  // In-progress stories
   const inProgress = useMemo(() => {
     return allStories
       .map((s) => ({ story: s, progress: readingProgress[s.slug] ?? 0 }))
       .filter((item) => item.progress > 0 && item.progress < 0.98);
   }, [allStories, readingProgress]);
 
-  // Saved favorite stories
   const savedStories = useMemo(() => {
     return allStories.filter((s) => favorites.includes(s.slug));
   }, [allStories, favorites]);
@@ -37,86 +36,22 @@ export function ShelfScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.paper }}
       contentContainerStyle={{
-        paddingTop: Math.max(insets.top, 16),
+        paddingTop: Math.max(insets.top, 16) + 8,
         paddingBottom: 130,
         paddingHorizontal: 20,
       }}
       showsVerticalScrollIndicator={false}>
-      {/* Shelf Header */}
-      <View style={{ marginBottom: 20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: 'rgba(244, 63, 94, 0.18)',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <BookmarkCheck size={18} color="#F43F5E" />
-          </View>
-          <AppText
-            style={{
-              fontSize: 12,
-              fontWeight: '800',
-              color: '#F43F5E',
-              textTransform: 'uppercase',
-              letterSpacing: 1,
-            }}>
-            My Collection
-          </AppText>
-        </View>
+      <AppText style={{ fontSize: 26, fontWeight: '600', color: colors.ink }}>
+        {t('saved.title')}
+      </AppText>
+      <AppText style={{ fontSize: 14, color: colors.muted, marginTop: 4 }}>
+        {t('saved.subtitle')}
+      </AppText>
 
-        <AppText style={{ fontSize: 26, fontWeight: '800', color: colors.ink, letterSpacing: -0.5 }}>
-          Personal Shelf
-        </AppText>
-
-        {/* Quick Stats Pill */}
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <View
-            style={{
-              flex: 1,
-              borderRadius: 16,
-              backgroundColor: isDark ? '#11141E' : '#FFFFFF',
-              borderWidth: 1,
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-              padding: 14,
-            }}>
-            <AppText style={{ fontSize: 24, fontWeight: '800', color: isDark ? '#A5B4FC' : '#4F46E5' }}>
-              {inProgress.length}
-            </AppText>
-            <AppText style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>In Progress</AppText>
-          </View>
-
-          <View
-            style={{
-              flex: 1,
-              borderRadius: 16,
-              backgroundColor: isDark ? '#11141E' : '#FFFFFF',
-              borderWidth: 1,
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-              padding: 14,
-            }}>
-            <AppText style={{ fontSize: 24, fontWeight: '800', color: '#F43F5E' }}>
-              {savedStories.length}
-            </AppText>
-            <AppText style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>Saved Books</AppText>
-          </View>
-        </View>
-      </View>
-
-      {/* Continue Reading Section */}
       {inProgress.length > 0 && (
-        <View style={{ marginBottom: 28 }}>
-          <AppText
-            style={{
-              fontSize: 17,
-              fontWeight: '700',
-              color: colors.ink,
-              marginBottom: 12,
-            }}>
-            Continue Reading
+        <View style={{ marginTop: 28, marginBottom: 28 }}>
+          <AppText style={{ fontSize: 13, fontWeight: '600', color: colors.muted, marginBottom: 12 }}>
+            {t('home.continueReading')}
           </AppText>
 
           {inProgress.map(({ story, progress }) => {
@@ -124,18 +59,16 @@ export function ShelfScreen() {
             return (
               <PressableScale
                 key={story.slug}
-                scaleTo={0.97}
+                scaleTo={0.98}
                 onPress={() => {
                   haptics.selection();
                   router.push({ pathname: '/story/[slug]', params: { slug: story.slug } });
                 }}
-                className="mb-3.5">
+                style={{ marginBottom: 10 }}>
                 <View
                   style={{
                     borderRadius: 18,
-                    backgroundColor: isDark ? '#11141E' : '#FFFFFF',
-                    borderWidth: 1,
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    backgroundColor: colors.surface2,
                     padding: 12,
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -143,38 +76,39 @@ export function ShelfScreen() {
                   }}>
                   <Image
                     source={story.cardCover as any}
-                    style={{ width: 68, height: 68, borderRadius: 12 }}
+                    style={{ width: 64, height: 64, borderRadius: 14 }}
                     contentFit="cover"
                   />
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <AppText
                       numberOfLines={1}
-                      style={{ fontSize: 14, fontWeight: '700', color: colors.ink, marginBottom: 4 }}>
+                      style={{ fontSize: 15, fontWeight: '600', color: colors.ink, marginBottom: 5 }}>
                       {story.title}
                     </AppText>
-                    {/* Progress Bar */}
                     <View
                       style={{
-                        height: 5,
-                        borderRadius: 3,
-                        backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
+                        height: 3,
+                        borderRadius: 2,
+                        backgroundColor: colors.surface3,
                         overflow: 'hidden',
-                        marginBottom: 6,
                       }}>
-                      <View
-                        style={{
-                          height: '100%',
-                          width: `${pct}%`,
-                          backgroundColor: '#6366F1',
-                          borderRadius: 3,
-                        }}
-                      />
+                      <View style={{ height: '100%', width: `${pct}%`, backgroundColor: colors.accent }} />
                     </View>
-                    <AppText style={{ fontSize: 11, color: colors.muted }}>
-                      {pct}% read · Tap to resume
+                    <AppText style={{ fontSize: 11, color: colors.muted, marginTop: 4 }}>
+                      {pct}% read
                     </AppText>
                   </View>
-                  <ArrowRight size={18} color={colors.muted} />
+                  <View
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 18,
+                      backgroundColor: colors.surface,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    <Play size={15} color={colors.accent} fill={colors.accent} />
+                  </View>
                 </View>
               </PressableScale>
             );
@@ -182,59 +116,52 @@ export function ShelfScreen() {
         </View>
       )}
 
-      {/* Bookmarks Section */}
       <View>
-        <AppText
-          style={{
-            fontSize: 17,
-            fontWeight: '700',
-            color: colors.ink,
-            marginBottom: 12,
-          }}>
-          Saved Stories ({savedStories.length})
+        <AppText style={{ fontSize: 13, fontWeight: '600', color: colors.muted, marginBottom: 12 }}>
+          {t('tabs.saved')} ({savedStories.length})
         </AppText>
 
         {savedStories.length === 0 ? (
           <View
             style={{
-              borderRadius: 20,
-              backgroundColor: isDark ? '#11141E' : '#FFFFFF',
-              borderWidth: 1,
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-              padding: 32,
+              borderRadius: 18,
+              backgroundColor: colors.surface2,
+              padding: 28,
               alignItems: 'center',
             }}>
-            <Bookmark size={36} color={colors.muted} />
-            <AppText style={{ fontSize: 16, fontWeight: '700', color: colors.ink, marginTop: 12 }}>
-              No Saved Books Yet
+            <View
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 14,
+                backgroundColor: colors.mango,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <Heart size={22} color={colors.accent} />
+            </View>
+            <AppText style={{ fontSize: 16, fontWeight: '600', color: colors.ink, marginTop: 14 }}>
+              {t('saved.emptyTitle')}
             </AppText>
             <AppText
-              style={{
-                fontSize: 13,
-                color: colors.muted,
-                textAlign: 'center',
-                marginTop: 4,
-                lineHeight: 18,
-              }}>
-              Tap the bookmark icon on any story to keep it here for offline reading.
+              style={{ fontSize: 13, color: colors.muted, textAlign: 'center', marginTop: 6, lineHeight: 20 }}>
+              {t('saved.emptyBody')}
             </AppText>
           </View>
         ) : (
           savedStories.map((story) => (
             <PressableScale
               key={story.slug}
-              scaleTo={0.97}
+              scaleTo={0.98}
               onPress={() => {
                 haptics.selection();
                 router.push({ pathname: '/story/[slug]', params: { slug: story.slug } });
               }}
-              className="mb-3.5">
+              style={{ marginBottom: 10 }}>
               <View
                 style={{
                   borderRadius: 18,
-                  backgroundColor: isDark ? '#11141E' : '#FFFFFF',
-                  borderWidth: 1,
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  backgroundColor: colors.surface,
                   padding: 12,
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -242,30 +169,22 @@ export function ShelfScreen() {
                 }}>
                 <Image
                   source={story.cardCover as any}
-                  style={{ width: 68, height: 68, borderRadius: 12 }}
+                  style={{ width: 72, height: 72, borderRadius: 14 }}
                   contentFit="cover"
                 />
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <AppText
                     numberOfLines={1}
-                    style={{ fontSize: 14, fontWeight: '700', color: colors.ink, marginBottom: 2 }}>
+                    style={{ fontSize: 15, fontWeight: '600', color: colors.ink, marginBottom: 3 }}>
                     {story.title}
                   </AppText>
-                  <AppText numberOfLines={1} style={{ fontSize: 12, color: colors.inkSoft, marginBottom: 4 }}>
-                    {story.preview}
+                  <AppText numberOfLines={1} style={{ fontSize: 12, color: colors.muted, marginBottom: 3 }}>
+                    {story.summary}
                   </AppText>
                   <AppText style={{ fontSize: 11, color: colors.muted }}>
-                    ⏱ {story.minutes} min read {story.audio ? '· 🎧 Audio' : ''}
+                    {story.minutes} min {story.audio ? '· Audio' : ''}
                   </AppText>
                 </View>
-                <Pressable
-                  hitSlop={10}
-                  onPress={() => {
-                    haptics.selection();
-                    toggleFavorite(story.slug);
-                  }}>
-                  <BookmarkCheck size={20} color="#F43F5E" />
-                </Pressable>
               </View>
             </PressableScale>
           ))

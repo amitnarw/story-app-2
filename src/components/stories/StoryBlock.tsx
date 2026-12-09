@@ -53,8 +53,6 @@ export function ParagraphBlock({ text, dropCap, className }: ParagraphProps) {
         <View
           style={{
             backgroundColor: colors.surface2,
-            borderColor: colors.clay,
-            borderWidth: 1,
             borderRadius: 12,
             paddingHorizontal: 12,
             paddingVertical: 4,
@@ -128,12 +126,10 @@ type ImageBlockProps = {
 
 export function ImageBlock({ source, alt, className }: ImageBlockProps) {
   const { colors } = useTheme();
-  const { size } = useImageSize(source);
+  const { size, onLoad } = useImageSize(source);
   const { width: screenW } = useWindowDimensions();
   const ratio = size.ratio > 0 && isFinite(size.ratio) ? size.ratio : 16 / 9;
-  const contentW = Math.min(screenW, layout.maxWidth) - 40;
-  const width = Math.max(0, contentW);
-  const height = width > 0 ? width / ratio : 0;
+  const width = Math.max(0, Math.min(screenW, layout.maxWidth) - 40);
 
   return (
     <View className={cn('w-full mb-8 items-center', className)}>
@@ -141,20 +137,14 @@ export function ImageBlock({ source, alt, className }: ImageBlockProps) {
         <View
           style={{
             width,
-            padding: 4,
-            borderRadius: 22,
+            borderRadius: 20,
+            overflow: 'hidden',
             backgroundColor: colors.surface2,
-            borderWidth: 1,
-            borderColor: colors.line,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.12,
-            shadowRadius: 10,
-            elevation: 4,
           }}>
           <Image
             source={source as any}
-            style={{ width: width - 8, height: (width - 8) / ratio, borderRadius: 18 }}
+            onLoad={onLoad}
+            style={{ width, height: width / ratio }}
             contentFit="cover"
             accessibilityLabel={alt}
           />
@@ -174,10 +164,9 @@ export function QuoteBlock({ text, cite, className }: QuoteBlockProps) {
   const { colors } = useTheme();
   return (
     <View
-      className={cn('my-8 pl-5 pr-4 py-4 rounded-r-2xl border-l-4', className)}
+      className={cn('my-8 px-5 py-4 rounded-2xl', className)}
       style={{
         backgroundColor: colors.surface2,
-        borderLeftColor: colors.clay,
       }}>
       <AppText
         variant="quote"

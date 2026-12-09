@@ -28,13 +28,10 @@ export function Button({
     style.backgroundColor = colors.clay;
     tone = 'accentOn';
   } else if (variant === 'danger') {
-    style.borderWidth = 1;
-    style.borderColor = colors.danger;
+    style.backgroundColor = colors.surface2;
     tone = 'danger';
   } else {
     style.backgroundColor = colors.surface2;
-    style.borderWidth = 1;
-    style.borderColor = colors.line;
     tone = 'ink';
   }
 

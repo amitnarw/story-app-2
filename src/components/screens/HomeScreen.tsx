@@ -1,271 +1,143 @@
 import { router } from 'expo-router';
-import { BookOpen, Headphones, Heart, Search } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { FlatList, View, Pressable, TextInput } from 'react-native';
+import { BookOpen, Search } from 'lucide-react-native';
+import { useMemo } from 'react';
+import { ScrollView, View, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GuideNativeAdCard } from '@/components/ads/GuideNativeAdCard';
 import { StoryCard } from '@/components/stories/StoryCard';
 import { AppText } from '@/components/ui/app-text';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { useStories, type Story } from '@/content';
 import { useI18n } from '@/i18n';
-import type { Language } from '@/i18n/types';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { haptics } from '@/lib/haptics';
 
-type FilterType = 'all' | 'audio' | 'saved';
-
-type ListItem =
-  | { kind: 'story'; story: Story; key: string }
-  | { kind: 'native-ad'; id: string; key: string };
-
 export function HomeScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const { t } = useI18n();
   const adsConsented = useSettings((state) => state.adsConsented);
   const matureOn = useSettings((state) => state.mature);
-  const activeLanguage = useSettings((state) => state.language);
-  const setLanguage = useSettings((state) => state.setLanguage);
-  const favorites = useLibrary((state) => state.favorites);
   const allStories = useStories();
+  const readingProgress = useLibrary((state) => state.readingProgress);
   const insets = useSafeAreaInsets();
 
-  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const stories = useMemo<Story[]>(() => {
+    return matureOn ? allStories : allStories.filter((s) => !s.mature);
+  }, [allStories, matureOn]);
 
-  // Translations for simple header
-  const titleText =
-    activeLanguage === 'en'
-      ? 'Romantic Stories'
-      : activeLanguage === 'hinglish'
-      ? 'Romantic Kahaniyan'
-      : 'रोमांटिक कहानियाँ';
+  const inProgress = useMemo(() => {
+    return stories
+      .filter((story) => {
+        const p = readingProgress[story.slug] ?? 0;
+        return p > 0 && p < 0.98;
+      })
+      .slice(0, 3);
+  }, [stories, readingProgress]);
 
-  const searchPlaceholder =
-    activeLanguage === 'en'
-      ? 'Search story...'
-      : activeLanguage === 'hinglish'
-      ? 'Kahani khojein...'
-      : 'कहानी खोजें...';
-
-  const filterTabs = [
-    {
-      key: 'all' as FilterType,
-      label: activeLanguage === 'en' ? `All (${allStories.length})` : `सभी कहानियाँ (${allStories.length})`,
-      icon: BookOpen,
-    },
-    {
-      key: 'audio' as FilterType,
-      label: activeLanguage === 'en' ? 'Audio Stories' : '🎧 ऑडियो',
-      icon: Headphones,
-    },
-    {
-      key: 'saved' as FilterType,
-      label: activeLanguage === 'en' ? `Saved (${favorites.length})` : `❤️ पसंद (${favorites.length})`,
-      icon: Heart,
-    },
-  ];
-
-  // Filtered stories
-  const filteredStories = useMemo<Story[]>(() => {
-    let list = matureOn ? allStories : allStories.filter((s) => !s.mature);
-
-    if (activeFilter === 'audio') {
-      list = list.filter((s) => Boolean(s.audio));
-    } else if (activeFilter === 'saved') {
-      list = list.filter((s) => favorites.includes(s.slug));
-    }
-
-    if (searchQuery.trim().length > 0) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          (s.subtitle && s.subtitle.toLowerCase().includes(q)) ||
-          s.preview.toLowerCase().includes(q),
-      );
-    }
-
-    return list;
-  }, [allStories, matureOn, activeFilter, favorites, searchQuery]);
-
-  // Feed with interleaved test ads
-  const listItems = useMemo<ListItem[]>(() => {
-    const items: ListItem[] = [];
-    let count = 0;
-    filteredStories.forEach((story, idx) => {
-      count += 1;
-      items.push({ kind: 'story', story, key: `story-${story.slug}-${idx}` });
-      if (adsConsented && count % 4 === 0) {
-        items.push({ kind: 'native-ad', id: `native-feed-ad-${count}`, key: `feed-ad-${count}` });
+  const libraryItems = useMemo(() => {
+    const items: Array<{ kind: 'story'; story: Story } | { kind: 'ad'; id: string }> = [];
+    stories.forEach((story, idx) => {
+      items.push({ kind: 'story', story });
+      if (adsConsented && (idx + 1) % 6 === 0) {
+        items.push({ kind: 'ad', id: `feed-ad-${idx}` });
       }
     });
     return items;
-  }, [filteredStories, adsConsented]);
+  }, [stories, adsConsented]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper }}>
-      {/* Top Friendly Header Bar */}
-      <View
-        style={{
-          paddingTop: Math.max(insets.top, 12),
-          paddingHorizontal: 18,
-          paddingBottom: 14,
-          backgroundColor: colors.surface,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.line,
-        }}>
-        {/* App Title & Language Selector Right in Front */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 12,
-          }}>
-          <View>
-            <AppText
-              style={{
-                fontSize: 22,
-                fontWeight: '900',
-                color: colors.ink,
-                letterSpacing: -0.3,
-              }}>
-              {titleText}
-            </AppText>
-          </View>
-
-          {/* Big Clear Language Buttons */}
-          <View
-            style={{
-              flexDirection: 'row',
-              backgroundColor: isDark ? '#2B2623' : '#F5EFE6',
-              borderRadius: 12,
-              padding: 3,
-            }}>
-            {[
-              { key: 'hi' as Language, label: 'हिन्दी' },
-              { key: 'en' as Language, label: 'English' },
-              { key: 'hinglish' as Language, label: 'Hinglish' },
-            ].map((lang) => {
-              const active = activeLanguage === lang.key;
-              return (
-                <Pressable
-                  key={lang.key}
-                  hitSlop={6}
-                  onPress={() => {
-                    haptics.tap();
-                    setLanguage(lang.key);
-                  }}
-                  style={{
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: 9,
-                    backgroundColor: active ? colors.accent : 'transparent',
-                  }}>
-                  <AppText
-                    style={{
-                      fontSize: 12,
-                      fontWeight: active ? '800' : '600',
-                      color: active ? '#FFFFFF' : colors.muted,
-                    }}>
-                    {lang.label}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.paper }}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{
+        paddingTop: Math.max(insets.top, 16) + 8,
+        paddingBottom: 130,
+        paddingHorizontal: 20,
+      }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View>
+          <AppText style={{ fontSize: 26, fontWeight: '600', color: colors.ink }}>
+            {t('tabs.home')}
+          </AppText>
+          <AppText style={{ fontSize: 14, color: colors.muted, marginTop: 4 }}>
+            {t('home.subtitle')}
+          </AppText>
         </View>
-
-        {/* Simple Search Input Bar */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: isDark ? '#2B2623' : '#F5EFE6',
-            borderRadius: 14,
-            paddingHorizontal: 12,
-            height: 42,
-            marginBottom: 10,
-          }}>
-          <Search size={18} color={colors.muted} />
-          <TextInput
-            placeholder={searchPlaceholder}
-            placeholderTextColor={colors.muted}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            style={{
-              flex: 1,
-              marginLeft: 8,
-              fontSize: 14,
-              fontWeight: '600',
-              color: colors.ink,
-              paddingVertical: 0,
-            }}
-          />
-        </View>
-
-        {/* 3 Simple, Clear Filter Pills */}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {filterTabs.map((tab) => {
-            const active = activeFilter === tab.key;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => {
-                  haptics.tap();
-                  setActiveFilter(tab.key);
-                }}
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 12,
-                  backgroundColor: active ? colors.accent : colors.surface2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1,
-                  borderColor: active ? colors.accent : colors.line,
-                }}>
-                <AppText
-                  numberOfLines={1}
-                  style={{
-                    fontSize: 12.5,
-                    fontWeight: active ? '800' : '600',
-                    color: active ? '#FFFFFF' : colors.inkSoft,
-                  }}>
-                  {tab.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Pressable
+          hitSlop={12}
+          onPress={() => {
+            haptics.tap();
+            router.push('/search');
+          }}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Search size={22} color={colors.ink} />
+        </Pressable>
       </View>
 
-      {/* Main Story List */}
-      <FlatList
-        data={listItems}
-        keyExtractor={(item) => item.key}
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 16,
-          paddingBottom: 110,
-        }}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
-            <AppText style={{ fontSize: 16, fontWeight: '700', color: colors.muted }}>
-              {activeFilter === 'saved' ? 'कोई कहानी सेव नहीं की गई है' : 'कोई कहानी नहीं मिली'}
+      {inProgress.length > 0 && (
+        <View style={{ marginTop: 28 }}>
+          <AppText style={{ fontSize: 13, fontWeight: '600', color: colors.muted, marginBottom: 12 }}>
+            {t('home.continueReading')}
+          </AppText>
+          {inProgress.map((story) => (
+            <PressableScale
+              key={story.slug}
+              scaleTo={0.99}
+              onPress={() => {
+                haptics.selection();
+                router.push({ pathname: '/story/[slug]', params: { slug: story.slug } });
+              }}
+              style={{ marginBottom: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Image
+                  source={story.cardCover as any}
+                  style={{ width: 64, height: 64, borderRadius: 8 }}
+                  contentFit="cover"
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <AppText
+                    numberOfLines={1}
+                    style={{ fontSize: 15, fontWeight: '600', color: colors.ink, marginBottom: 4 }}>
+                    {story.title}
+                  </AppText>
+                  <AppText style={{ fontSize: 12, color: colors.muted }}>
+                    {story.minutes} min read
+                  </AppText>
+                </View>
+              </View>
+            </PressableScale>
+          ))}
+        </View>
+      )}
+
+      <View style={{ marginTop: 28 }}>
+        <AppText style={{ fontSize: 13, fontWeight: '600', color: colors.muted, marginBottom: 12 }}>
+          Your library
+        </AppText>
+
+        {libraryItems.map((item, idx) => {
+          if (item.kind === 'ad') {
+            return <GuideNativeAdCard key={item.id} index={idx} />;
+          }
+          return <StoryCard key={`${item.story.slug}-${idx}`} story={item.story} index={idx} />;
+        })}
+
+        {stories.length === 0 && (
+          <View style={{ paddingVertical: 32, alignItems: 'center' }}>
+            <BookOpen size={32} color={colors.muted} />
+            <AppText style={{ fontSize: 16, fontWeight: '600', color: colors.ink, marginTop: 12 }}>
+              {t('home.emptyTitle')}
+            </AppText>
+            <AppText style={{ fontSize: 13, color: colors.muted, textAlign: 'center', marginTop: 6 }}>
+              {t('home.emptyBody')}
             </AppText>
           </View>
-        }
-        renderItem={({ item, index }) => {
-          if (item.kind === 'story') {
-            return <StoryCard story={item.story} index={index} />;
-          }
-          return <GuideNativeAdCard id={item.id} />;
-        }}
-      />
-    </View>
+        )}
+      </View>
+    </ScrollView>
   );
 }

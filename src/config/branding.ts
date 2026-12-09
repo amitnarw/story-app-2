@@ -4,4 +4,4 @@
  * Keep the display name here so it stays consistent across screens,
  * i18n notes, and any future branding touch-points.
  */
-export const APP_NAME = 'Story App 2';
+export const APP_NAME = 'Romantic Stories';

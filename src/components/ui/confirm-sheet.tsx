@@ -130,7 +130,7 @@ export function ConfirmSheet({
             haptic="tap"
             disabled={busy}
             onPress={onCancel}
-            className="flex-1 items-center justify-center py-3 px-2 rounded-pill border border-line">
+            className="flex-1 items-center justify-center py-3 px-2 rounded-pill">
             <AppText
               variant="button"
               tone="ink"

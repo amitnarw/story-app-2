@@ -37,6 +37,13 @@ export const hinglish: Messages = {
     a11ySearch: 'Search',
     a11ySaved: 'Saved stories',
     a11yTheme: 'Theme badlein',
+    all: 'Sabhi',
+    audio: 'Audio',
+    read: 'Padhein',
+    startReading: 'Padhna shuru karein',
+    continueReading: 'Padhna jaari rakhein',
+    greeting: 'Namaste',
+    greetingBody: 'Wahin se padhna jaari rakhein',
   },
   settings: {
     title: 'Settings',

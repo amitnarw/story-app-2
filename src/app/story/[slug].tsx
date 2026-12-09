@@ -1,21 +1,23 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, StyleSheet, Pressable } from 'react-native';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Heart, Type, Bookmark, BookmarkCheck } from 'lucide-react-native';
+import { ChevronLeft, Type } from 'lucide-react-native';
 
 import { AdSlot } from '@/components/ads/AdSlot';
 import { InlineNativeAdCard } from '@/components/ads/InlineNativeAdCard';
-import { markStoryClosedForInterstitial } from '@/ads/adManager';
+import { markStoryClosedForInterstitial, showRewarded } from '@/ads/adManager';
 import { StoryAudioPlayer } from '@/components/stories/StoryAudioPlayer';
 import { StoryBlock } from '@/components/stories/StoryBlock';
 import { AppText } from '@/components/ui/app-text';
+import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { useStory } from '@/content';
-import { useIsFavorite, useLibrary } from '@/store/library';
+import { useI18n } from '@/i18n';
+import { useNow } from '@/lib/use-now';
+import { useLibrary } from '@/store/library';
 import { useSettings, type ReaderFontSize } from '@/store/settings';
 import { useTheme } from '@/theme/ThemeProvider';
-import type { Language } from '@/i18n/types';
 import { haptics } from '@/lib/haptics';
 
 function close() {
@@ -33,18 +35,20 @@ export default function StoryScreen() {
 
   const story = useStory(slug);
   const adsConsented = useSettings((state) => state.adsConsented);
-  const activeLanguage = useSettings((state) => state.language);
-  const setLanguage = useSettings((state) => state.setLanguage);
   const readerFontSize = useSettings((state) => state.readerFontSize);
   const setReaderFontSize = useSettings((state) => state.setReaderFontSize);
+  const audioUnlockedUntil = useSettings((state) => state.audioUnlockedUntil);
+  const unlockAudio = useSettings((state) => state.unlockAudio);
 
-  const scrollRef = useRef<any>(null);
   const [progressPercent, setProgressPercent] = useState(0);
+  const [unlockVisible, setUnlockVisible] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const now = useNow(30_000);
+  const { t } = useI18n();
 
-  const saved = useIsFavorite(story?.slug ?? '');
-  const toggleFavorite = useLibrary((state) => state.toggleFavorite);
   const setReadingProgress = useLibrary((state) => state.setReadingProgress);
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   const cycleFontSize = useCallback(() => {
@@ -52,12 +56,6 @@ export default function StoryScreen() {
     const nextIdx = (fontSizes.indexOf(readerFontSize) + 1) % fontSizes.length;
     setReaderFontSize(fontSizes[nextIdx]);
   }, [readerFontSize, setReaderFontSize]);
-
-  const languages: { key: Language; label: string }[] = [
-    { key: 'hi', label: 'हिन्दी' },
-    { key: 'en', label: 'English' },
-    { key: 'hinglish', label: 'Hinglish' },
-  ];
 
   const chapterBlockCounts = useMemo(
     () => story?.chapters.map((ch) => ch.blocks.length) ?? [],
@@ -75,7 +73,7 @@ export default function StoryScreen() {
     const total = chapterBlockCounts.reduce((sum, count) => sum + count, 0);
     const set = new Set<number>();
     if (!adsConsented) return set;
-    for (let i = 3; i < total; i += 4) {
+    for (let i = 6; i < total; i += 6) {
       set.add(i);
     }
     return set;
@@ -86,246 +84,198 @@ export default function StoryScreen() {
       const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
       const maxScroll = Math.max(1, contentSize.height - layoutMeasurement.height);
       const ratio = Math.min(1, Math.max(0, contentOffset.y / maxScroll));
-      const pct = Math.round(ratio * 100);
-      setProgressPercent(pct);
-      if (story) {
-        setReadingProgress(story.slug, ratio);
-      }
+      setProgressPercent(Math.round(ratio * 100));
+      if (story) setReadingProgress(story.slug, ratio);
     },
     [story, setReadingProgress],
   );
 
   useEffect(() => {
-    return () => {
-      markStoryClosedForInterstitial();
-    };
+    return () => markStoryClosedForInterstitial();
   }, []);
 
-  if (!story) {
-    return null;
-  }
+  const unlockedUntil = story ? (audioUnlockedUntil[story.slug] ?? 0) : 0;
+  const audioLocked = adsConsented && unlockedUntil <= now;
 
-  const backLabel = activeLanguage === 'en' ? 'Back' : 'वापस';
+  const requestAudioUnlock = useCallback(() => {
+    setUnlockError(null);
+    setUnlockVisible(true);
+  }, []);
+
+  const cancelAudioUnlock = useCallback(() => {
+    if (unlocking) return;
+    setUnlockVisible(false);
+    setUnlockError(null);
+  }, [unlocking]);
+
+  const confirmAudioUnlock = useCallback(async () => {
+    if (!story || !adsConsented || unlocking) return;
+    setUnlocking(true);
+    setUnlockError(null);
+    try {
+      const outcome = await showRewarded();
+      if (outcome?.kind === 'earned') {
+        unlockAudio(story.slug, 7);
+        setUnlockVisible(false);
+        return;
+      }
+      if (outcome?.kind === 'user-closed') {
+        setUnlockVisible(false);
+        return;
+      }
+      setUnlockError(t('audio.unlockFailed'));
+    } finally {
+      setUnlocking(false);
+    }
+  }, [story, adsConsented, unlocking, unlockAudio, t]);
+
+  if (!story) return null;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
-      {/* Top Friendly Header Bar */}
+      {/* Header — same language as other screens */}
       <View
         style={{
           paddingTop: Math.max(insets.top, 10),
-          paddingHorizontal: 14,
+          paddingHorizontal: 20,
           paddingBottom: 10,
-          backgroundColor: colors.surface,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.line,
+          backgroundColor: colors.paper,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}>
-        {/* Back Button */}
         <PressableScale
-          scaleTo={0.92}
+          scaleTo={0.94}
           onPress={close}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <ChevronLeft size={24} color={colors.ink} />
+        </PressableScale>
+
+        <AppText
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            marginHorizontal: 12,
+            fontSize: 13,
+            fontWeight: '500',
+            color: colors.ink,
+            textAlign: 'center',
+          }}>
+          {story.title}
+        </AppText>
+
+        <PressableScale
+          scaleTo={0.94}
+          onPress={cycleFontSize}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: isDark ? '#2B2623' : '#F5EFE6',
-            paddingHorizontal: 10,
+            gap: 3,
+            paddingHorizontal: 8,
             paddingVertical: 6,
-            borderRadius: 12,
-            gap: 2,
+            borderRadius: 10,
+            backgroundColor: colors.surface2,
           }}>
-          <ChevronLeft size={20} color={colors.ink} />
-          <AppText style={{ fontSize: 13, fontWeight: '700', color: colors.ink }}>
-            {backLabel}
+          <Type size={14} color={colors.ink} />
+          <AppText style={{ fontSize: 11, fontWeight: '600', color: colors.ink }}>
+            {readerFontSize === 'xlarge' ? 'A++' : readerFontSize === 'large' ? 'A+' : 'A'}
           </AppText>
         </PressableScale>
-
-        {/* Clear Language Switcher */}
-        <View
-          style={{
-            flexDirection: 'row',
-            backgroundColor: isDark ? '#2B2623' : '#F5EFE6',
-            borderRadius: 12,
-            padding: 3,
-          }}>
-          {languages.map((l) => {
-            const active = activeLanguage === l.key;
-            return (
-              <Pressable
-                key={l.key}
-                hitSlop={6}
-                onPress={() => {
-                  haptics.tap();
-                  setLanguage(l.key);
-                }}
-                style={{
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: 9,
-                  backgroundColor: active ? colors.accent : 'transparent',
-                }}>
-                <AppText
-                  style={{
-                    fontSize: 11,
-                    fontWeight: active ? '800' : '600',
-                    color: active ? '#FFFFFF' : colors.muted,
-                  }}>
-                  {l.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Font Size & Bookmark */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <PressableScale
-            scaleTo={0.92}
-            onPress={cycleFontSize}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: isDark ? '#2B2623' : '#F5EFE6',
-              paddingHorizontal: 8,
-              paddingVertical: 6,
-              borderRadius: 10,
-              gap: 2,
-            }}>
-            <Type size={13} color={colors.ink} />
-            <AppText style={{ fontSize: 11, fontWeight: '800', color: colors.ink }}>
-              {readerFontSize === 'xlarge' ? 'XL' : readerFontSize === 'large' ? 'L' : 'M'}
-            </AppText>
-          </PressableScale>
-
-          <PressableScale
-            scaleTo={0.92}
-            onPress={() => {
-              haptics.tap();
-              toggleFavorite(story.slug);
-            }}
-            style={{
-              padding: 6,
-              borderRadius: 10,
-              backgroundColor: isDark ? '#2B2623' : '#F5EFE6',
-            }}>
-            <Heart
-              size={18}
-              color={saved ? '#EF4444' : colors.ink}
-              fill={saved ? '#EF4444' : 'none'}
-            />
-          </PressableScale>
-        </View>
       </View>
 
-      {/* Reader Story Body */}
+      <View style={{ height: 3, backgroundColor: colors.surface2 }}>
+        <View style={{ height: '100%', width: `${progressPercent}%`, backgroundColor: colors.accent }} />
+      </View>
+
       <ScrollView
-        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
           paddingBottom: 110,
+          paddingHorizontal: 20,
         }}>
-        {/* Story Title in Clear Large Text */}
-        <AppText
-          style={{
-            fontSize: 24,
-            fontWeight: '900',
-            color: colors.ink,
-            lineHeight: 32,
-            marginBottom: 8,
-          }}>
-          {story.title}
-        </AppText>
+        {/* Title block */}
+        <View style={{ marginTop: 8 }}>
+          <AppText style={{ fontSize: 24, fontWeight: '600', color: colors.ink, lineHeight: 31 }}>
+            {story.title}
+          </AppText>
+          <AppText style={{ fontSize: 13, color: colors.muted, marginTop: 6 }}>
+            {story.minutes} min read · {progressPercent}% completed
+          </AppText>
+        </View>
 
-        <AppText style={{ fontSize: 13, color: colors.muted, fontWeight: '600', marginBottom: 16 }}>
-          ⏱ {story.minutes} {activeLanguage === 'en' ? 'min read' : 'मिनट'} · {progressPercent}% {activeLanguage === 'en' ? 'completed' : 'पढ़ा हुआ'}
-        </AppText>
-
-        {/* Audio Player if available */}
         {story.audio && (
-          <StoryAudioPlayer
-            source={story.audio.source}
-            locked={false}
-            onRequestUnlock={() => {}}
-          />
+          <View style={{ marginTop: 20 }}>
+            <StoryAudioPlayer
+              source={story.audio.source}
+              locked={audioLocked}
+              onRequestUnlock={requestAudioUnlock}
+            />
+          </View>
         )}
 
-        {/* Summary */}
         {story.summary ? (
           <View
             style={{
               backgroundColor: colors.surface2,
-              borderRadius: 14,
-              padding: 14,
-              marginBottom: 20,
-              borderLeftWidth: 4,
-              borderLeftColor: colors.accent,
+              borderRadius: 18,
+              padding: 16,
+              marginTop: 20,
             }}>
-            <AppText style={{ fontSize: 14, fontStyle: 'italic', color: colors.inkSoft, lineHeight: 22 }}>
+            <AppText style={{ fontSize: 15, fontStyle: 'italic', color: colors.inkSoft, lineHeight: 24 }}>
               “{story.summary}”
             </AppText>
           </View>
         ) : null}
 
-        {/* Story Content Blocks */}
-        {story.chapters.map((chapter, chapterIdx) => {
-          const offset = chapterOffsets[chapterIdx] ?? 0;
-          return (
-            <Fragment key={`chapter-${chapterIdx}`}>
-              {chapter.title ? (
-                <View style={{ marginTop: 20, marginBottom: 10 }}>
-                  <AppText style={{ fontSize: 18, fontWeight: '800', color: colors.ink }}>
-                    {chapter.title}
-                  </AppText>
-                </View>
-              ) : null}
+        <View style={{ marginTop: 24 }}>
+          {story.chapters.map((chapter, chapterIdx) => {
+            const offset = chapterOffsets[chapterIdx] ?? 0;
+            return (
+              <Fragment key={`chapter-${chapterIdx}`}>
+                {chapter.title ? (
+                  <View style={{ marginTop: 20, marginBottom: 10 }}>
+                    <AppText style={{ fontSize: 18, fontWeight: '600', color: colors.ink }}>
+                      {chapter.title}
+                    </AppText>
+                  </View>
+                ) : null}
 
-              {chapter.blocks.map((block, blockIdx) => {
-                const globalIdx = offset + blockIdx;
-                const isFirst = globalIdx === 0;
-                const showAdAfter = adAfterIndexes.has(globalIdx);
+                {chapter.blocks.map((block, blockIdx) => {
+                  const globalIdx = offset + blockIdx;
+                  const isFirst = globalIdx === 0;
+                  const showAdAfter = adAfterIndexes.has(globalIdx);
+                  return (
+                    <Fragment key={`block-${globalIdx}`}>
+                      <StoryBlock
+                        block={isFirst && block.kind === 'paragraph' ? { ...block, dropCap: true } : block}
+                      />
+                      {showAdAfter && (
+                        <View style={{ marginVertical: 18 }}>
+                          <InlineNativeAdCard index={globalIdx} />
+                        </View>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </Fragment>
+            );
+          })}
+        </View>
 
-                return (
-                  <Fragment key={`block-${globalIdx}`}>
-                    <StoryBlock
-                      block={block}
-                      dropCap={isFirst}
-                      fontSize={readerFontSize}
-                    />
-                    {showAdAfter && (
-                      <View style={{ marginVertical: 18 }}>
-                        <InlineNativeAdCard id={`inline-ad-${globalIdx}`} />
-                      </View>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </Fragment>
-          );
-        })}
-
-        {/* Story Complete End Marker */}
         <View style={{ alignItems: 'center', marginTop: 36, marginBottom: 20 }}>
-          <View
-            style={{
-              paddingHorizontal: 16,
-              paddingVertical: 8,
-              borderRadius: 12,
-              backgroundColor: colors.surface2,
-            }}>
-            <AppText style={{ fontSize: 12, fontWeight: '800', color: colors.muted }}>
-              ✦ कहानी समाप्त ✦
+          <View style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surface2 }}>
+            <AppText style={{ fontSize: 12, fontWeight: '500', color: colors.muted }}>
+              ✦ Story complete ✦
             </AppText>
           </View>
         </View>
       </ScrollView>
 
-      {/* Bottom AdSlot */}
       <View
         style={{
           position: 'absolute',
@@ -333,14 +283,26 @@ export default function StoryScreen() {
           left: 0,
           right: 0,
           backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.line,
           paddingBottom: Math.max(insets.bottom, 4),
           alignItems: 'center',
           zIndex: 40,
         }}>
-        <AdSlot />
+        <AdSlot variant="dock" />
       </View>
+
+      {unlockVisible && (
+        <ConfirmSheet
+          visible={unlockVisible}
+          title={t('audio.unlockTitle')}
+          message={t('audio.unlockBody')}
+          confirmLabel={t('audio.unlockConfirm')}
+          cancelLabel={t('audio.unlockCancel')}
+          busy={unlocking}
+          error={unlockError}
+          onCancel={cancelAudioUnlock}
+          onConfirm={confirmAudioUnlock}
+        />
+      )}
     </View>
   );
 }

@@ -15,7 +15,7 @@ export function NativeAdMobCard({ index }: NativeAdMobCardProps) {
 
   return (
     <View
-      className="flex-row items-center gap-4 py-4 rounded-card bg-surface p-4 border border-line"
+      className="flex-row items-center gap-4 py-4 rounded-card bg-surface p-4"
       style={{ aspectRatio: 1 }}
     >
       <View

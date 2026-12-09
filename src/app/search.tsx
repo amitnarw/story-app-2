@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { ChevronLeft, Search as SearchIcon, X } from 'lucide-react-native';
 
 import { AdSlot } from '@/components/ads/AdSlot';
-import { StoryRow } from '@/components/stories/StoryRow';
+import { StoryCard } from '@/components/stories/StoryCard';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { PressableScale } from '@/components/ui/pressable-scale';
@@ -77,7 +77,6 @@ export default function SearchScreen() {
             className="flex-1 flex-row items-center rounded-full px-3.5 py-2"
             style={{
               backgroundColor: colors.surface,
-              borderWidth: 0,
             }}>
             <SearchIcon size={18} color={colors.muted} />
             <TextInput
@@ -174,16 +173,9 @@ export default function SearchScreen() {
             <AppText variant="label" className="mb-3">
               {t('search.results', { count: matchingStories.length })}
             </AppText>
-            <View className="gap-3">
-              {chunk(matchingStories, 2).map((row) => (
-                <View key={row[0].slug} className="flex-row gap-3">
-                  {row.map((story, index) => (
-                    <StoryRow key={story.slug} story={story} index={index} />
-                  ))}
-                  {row.length === 1 ? <View className="flex-1" /> : null}
-                </View>
-              ))}
-            </View>
+            {matchingStories.map((story, index) => (
+              <StoryCard key={story.slug} story={story} index={index} />
+            ))}
           </View>
         ) : null}
       </ScrollView>

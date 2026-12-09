@@ -36,6 +36,13 @@ export const hi: Messages = {
     a11ySearch: 'खोजें',
     a11ySaved: 'सेव की गई कहानियाँ',
     a11yTheme: 'थीम बदलें',
+    all: 'सभी',
+    audio: 'ऑडियो',
+    read: 'पढ़ें',
+    startReading: 'पढ़ना शुरू करें',
+    continueReading: 'पढ़ना जारी रखें',
+    greeting: 'नमस्ते',
+    greetingBody: 'वहीं से पढ़ना जारी रखें',
   },
   settings: {
     title: 'सेटिंग्स',

@@ -47,7 +47,7 @@ export function Segmented<T extends string>({
 
   return (
     <View
-      className={cn('relative flex-row rounded-pill border border-line p-1', className)}
+      className={cn('relative flex-row rounded-pill p-1', className)}
       style={{ height: 44 }}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width - 8)}>
       {width > 0 ? (
@@ -63,7 +63,7 @@ export function Segmented<T extends string>({
             },
             indicator,
           ]}
-          className="border border-line bg-surface-2"
+          className="bg-surface-2"
         />
       ) : null}
 

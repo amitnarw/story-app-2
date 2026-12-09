@@ -54,25 +54,24 @@ export type FontRole =
   | 'sans-semibold';
 
 export const latinFonts: Record<FontRole, string> = {
-  display: 'Fraunces_600SemiBold',
-  'display-regular': 'Fraunces_400Regular',
-  'display-medium': 'Fraunces_500Medium',
-  'display-semibold': 'Fraunces_600SemiBold',
-  'display-bold': 'Fraunces_700Bold',
-  'display-italic': 'Fraunces_400Regular_Italic',
+  display: 'Geist_500Medium',
+  'display-regular': 'Geist_400Regular',
+  'display-medium': 'Geist_500Medium',
+  'display-semibold': 'Geist_600SemiBold',
+  'display-bold': 'Geist_600SemiBold',
+  'display-italic': 'Geist_400Regular',
   sans: 'Geist_400Regular',
   'sans-medium': 'Geist_500Medium',
   'sans-semibold': 'Geist_600SemiBold',
 };
 
 export const devanagariFonts: Record<FontRole, string> = {
-  display: 'NotoSerifDevanagari_600SemiBold',
-  'display-regular': 'NotoSerifDevanagari_400Regular',
-  'display-medium': 'NotoSerifDevanagari_500Medium',
-  'display-semibold': 'NotoSerifDevanagari_600SemiBold',
-  'display-bold': 'NotoSerifDevanagari_700Bold',
-  // Devanagari has no italic; the serif semibold stands in for quotes.
-  'display-italic': 'NotoSerifDevanagari_600SemiBold',
+  display: 'NotoSansDevanagari_500Medium',
+  'display-regular': 'NotoSansDevanagari_400Regular',
+  'display-medium': 'NotoSansDevanagari_500Medium',
+  'display-semibold': 'NotoSansDevanagari_600SemiBold',
+  'display-bold': 'NotoSansDevanagari_600SemiBold',
+  'display-italic': 'NotoSansDevanagari_600SemiBold',
   sans: 'NotoSansDevanagari_400Regular',
   'sans-medium': 'NotoSansDevanagari_500Medium',
   'sans-semibold': 'NotoSansDevanagari_600SemiBold',

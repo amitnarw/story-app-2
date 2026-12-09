@@ -29,9 +29,7 @@ function AudioCard({ story, index }: { story: Story; index: number }) {
       <View
         style={{
           borderRadius: 20,
-          backgroundColor: isDark ? '#11141E' : '#FFFFFF',
-          borderWidth: 1,
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+          backgroundColor: colors.surface,
           padding: 14,
           flexDirection: 'row',
           alignItems: 'center',
@@ -51,7 +49,7 @@ function AudioCard({ story, index }: { story: Story; index: number }) {
           />
           <View
             style={{
-              ...StyleSheet.absoluteFillObject,
+              ...StyleSheet.absoluteFill,
               backgroundColor: 'rgba(0, 0, 0, 0.35)',
               alignItems: 'center',
               justifyContent: 'center',
@@ -64,8 +62,6 @@ function AudioCard({ story, index }: { story: Story; index: number }) {
                 backgroundColor: 'rgba(99, 102, 241, 0.9)',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderWidth: 1.5,
-                borderColor: '#FFFFFF',
               }}>
               <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 2 }} />
             </View>
@@ -100,7 +96,7 @@ function AudioCard({ story, index }: { story: Story; index: number }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
               <Clock size={11} color={colors.muted} />
               <AppText style={{ fontSize: 11, color: colors.muted }}>
-                {story.audio?.durationFormatted ?? `${story.minutes} min`}
+                {`${story.minutes} min`}
               </AppText>
             </View>
           </View>
@@ -118,7 +114,7 @@ function AudioCard({ story, index }: { story: Story; index: number }) {
           </AppText>
 
           <AppText numberOfLines={1} style={{ fontSize: 12, color: colors.inkSoft }}>
-            {story.subtitle || story.preview}
+            {story.summary}
           </AppText>
         </View>
 
