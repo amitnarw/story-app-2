@@ -88,7 +88,7 @@ export default function FavoritesScreen() {
             paddingHorizontal: 20,
             paddingTop: 12,
             paddingBottom: 50,
-            gap: 16,
+            gap: 20,
           }}
           showsVerticalScrollIndicator={false}
         />

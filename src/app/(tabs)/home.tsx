@@ -89,7 +89,7 @@ export default function TabsPagerScreen() {
   }, [homeRequestId]);
 
   return (
-    <Screen edges={['top', 'left', 'right']} className="flex-1">
+    <Screen edges={['top', 'left', 'right']} gradient={false} className="flex-1">
       <ScrollView
         ref={pagerRef}
         horizontal

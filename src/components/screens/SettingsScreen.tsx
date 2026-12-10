@@ -4,7 +4,6 @@ import {
   Check,
   ChevronRight,
   Globe2,
-  Heart,
   Moon,
   ShieldCheck,
   Sun,
@@ -101,13 +100,11 @@ export function SettingsScreen() {
   const hapticsOn = useSettings((state) => state.haptics);
   const language = useSettings((state) => state.language);
   const readerFontSize = useSettings((state) => state.readerFontSize);
-  const mature = useSettings((state) => state.mature);
 
   const setTheme = useSettings((state) => state.setTheme);
   const setHaptics = useSettings((state) => state.setHaptics);
   const setLanguage = useSettings((state) => state.setLanguage);
   const setReaderFontSize = useSettings((state) => state.setReaderFontSize);
-  const setMature = useSettings((state) => state.setMature);
   const resetAll = useSettings((state) => state.resetAll);
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -244,36 +241,6 @@ export function SettingsScreen() {
               </AppText>
             </View>
             <Toggle value={hapticsOn} label={t('settings.haptics')} onValueChange={setHaptics} />
-          </View>
-
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              paddingVertical: 13,
-              paddingHorizontal: 14,
-            }}>
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                backgroundColor: colors.surface2,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <Heart size={19} color={colors.muted} strokeWidth={1.8} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppText style={{ fontSize: 14, fontWeight: '500', color: colors.ink }}>
-                {t('settings.mature')}
-              </AppText>
-              <AppText style={{ fontSize: 12, color: colors.muted }}>
-                {t('settings.matureDesc')}
-              </AppText>
-            </View>
-            <Toggle value={mature} label={t('settings.mature')} onValueChange={setMature} />
           </View>
         </Group>
 

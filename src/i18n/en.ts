@@ -52,9 +52,6 @@ export const en = {
     preferences: 'Preferences',
     haptics: 'Haptics',
     hapticsDesc: 'A light tap when you touch something.',
-    mature: 'Mature stories',
-    matureDesc:
-      'Stories with adult themes and sensuality. Requires confirmation you are 18 or older.',
     privacy: 'Privacy',
     privacyA11y: 'Privacy policy',
     reset: 'Reset everything',
@@ -147,7 +144,7 @@ export const en = {
     ],
     childrenTitle: 'Age rating',
     childrenBody:
-      'This app is intended for adult readers. Some stories contain mature themes and sensuality. An age confirmation is shown on first launch, and mature stories can be hidden in Settings.',
+      'This app is intended for adult readers. Some stories contain mature themes and sensuality. An age confirmation is shown on first launch.',
     contactTitle: 'Contact',
     contactBody:
       'Questions about this policy or your data can be sent through the app Settings screen.',

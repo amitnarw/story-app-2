@@ -173,9 +173,11 @@ export default function SearchScreen() {
             <AppText variant="label" className="mb-3">
               {t('search.results', { count: matchingStories.length })}
             </AppText>
-            {matchingStories.map((story, index) => (
-              <StoryCard key={story.slug} story={story} index={index} />
-            ))}
+            <View className="gap-5">
+              {matchingStories.map((story, index) => (
+                <StoryCard key={story.slug} story={story} index={index} />
+              ))}
+            </View>
           </View>
         ) : null}
       </ScrollView>

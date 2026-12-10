@@ -56,9 +56,6 @@ export const hinglish: Messages = {
     preferences: 'Preferences',
     haptics: 'Haptics',
     hapticsDesc: 'Kuch bhi chhoone par halka sa vibration milta hai.',
-    mature: 'Mature stories',
-    matureDesc:
-      'Adult themes aur sensuality wali stories. Iske liye 18 saal ya usse zyada umar hone ki confirmation chahiye.',
     privacy: 'Privacy',
     privacyA11y: 'Privacy policy',
     reset: 'Sab kuch reset karein',
@@ -151,7 +148,7 @@ export const hinglish: Messages = {
     ],
     childrenTitle: 'Age rating',
     childrenBody:
-      'Ye app adult readers ke liye hai. Kuch kahaniyon mein mature themes aur sensuality hai. Pehle baar kholne par age confirmation dikhayi jaati hai, aur mature stories ko Settings se hide kiya ja sakta hai.',
+      'Ye app adult readers ke liye hai. Kuch kahaniyon mein mature themes aur sensuality hai. Pehle baar kholne par age confirmation dikhayi jaati hai.',
     contactTitle: 'Contact',
     contactBody:
       'Is policy ya aapke data se jude sawaal app ki Settings screen se bheje ja sakte hain.',
