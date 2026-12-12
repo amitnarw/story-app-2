@@ -1,5 +1,5 @@
 /**
- * Ad provider interface. Romantic Stories uses AdMob test units by default.
+ * Ad provider interface for Desi Stories: Hindi Kahaniya (AdMob).
  */
 
 export type AdKind = 'banner' | 'interstitial' | 'rewarded' | 'appOpen';

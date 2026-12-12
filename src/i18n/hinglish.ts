@@ -65,7 +65,7 @@ export const hinglish: Messages = {
       'Isse aapki saved stories, reading progress aur settings mit jayengi. Ye wapas nahi ho sakta.',
     resetConfirm: 'Reset karein',
     cancel: 'Cancel',
-    versionNote: 'Romantic Stories {version} · Aapki library isi device par rehti hai',
+    versionNote: 'Desi Stories: Hindi Kahaniya {version} · Aapki library isi device par rehti hai',
   },
   search: {
     back: 'Wapas',
@@ -134,24 +134,25 @@ export const hinglish: Messages = {
   privacy: {
     title: 'Privacy policy',
     intro:
-      'Ye app bade padhne walon ke liye kahaniyon ka collection hai. Ye policy batati hai ki app kaun si jaankari ikattha karta hai aur ads kaise kaam karte hain.',
+      'Desi Stories: Hindi Kahaniya adult readers ke liye kahaniyon ka collection hai. Ye policy batati hai ki app kaun si jaankari use karta hai aur ads kaise kaam karte hain.',
     deviceTitle: 'Data jo sirf aapke device par rehta hai',
     deviceBody:
       'Aapki saved stories, reading progress, theme aur haptics settings sirf aapke device par save hoti hain. Kuch bhi server par upload nahi hota, aur koi account nahi banta.',
     adsTitle: 'Ads',
     adsBody:
-      'Is app ka development chalane ke liye ads dikhaye jaate hain. Ads story lists mein banners ki tarah, aur theek-thaak breaks par kabhi-kabhi full-screen interstitials ki tarah dikh sakte hain.',
+      'Desi Stories: Hindi Kahaniya banner, native, app-open, interstitial aur optional rewarded video ads dikhane ke liye Google AdMob aur AdMob mediation ka use karta hai.',
     adsBullets: [
-      'Ad networks ads dikhane aur measure karne ke liye aapka device/advertising identifier aur thodi device jaankari paa sakte hain. Aap device settings mein ad tracking limit kar sakte hain.',
-      'Hum aapke padhe, save kiye ya reading progress ke basis par ads nahi dikhaate. App ka personal data ad networks ke saath share nahi hota.',
-      'Development ke dauraan test ads use hote hain aur koi kamai nahi hoti.',
+      'Ads dikhane, personalize karne aur measure karne ke liye Google AdMob aur uske mediation partners aapka device Advertising ID, IP address aur basic device/diagnostic jaankari receive kar sakte hain. Aap device settings mein ad tracking limit ya reset kar sakte hain.',
+      'Hum aapki saved stories, reading history ya local preferences ad networks ke saath share nahi karte.',
+      'Rewarded video ads sirf tab chalte hain jab aap story audio unlock karne ke liye unhe dekhna choose karte hain.',
     ],
     childrenTitle: 'Age rating',
     childrenBody:
       'Ye app adult readers ke liye hai. Kuch kahaniyon mein mature themes aur sensuality hai. Pehle baar kholne par age confirmation dikhayi jaati hai.',
     contactTitle: 'Contact',
     contactBody:
-      'Is policy ya aapke data se jude sawaal app ki Settings screen se bheje ja sakte hain.',
+      'Is policy ya aapke data se jude sawaal Dubai Explore ko kamlesh.thakare5893@gmail.com par bheje ja sakte hain.',
+    viewOnline: 'Online privacy policy dekhein',
     done: 'Done',
   },
   ads: {

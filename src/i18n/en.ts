@@ -61,7 +61,7 @@ export const en = {
       'This clears your saved stories, reading progress, and settings. It cannot be undone.',
     resetConfirm: 'Reset',
     cancel: 'Cancel',
-    versionNote: 'Romantic Stories {version} · Your library stays on this device',
+    versionNote: 'Desi Stories: Hindi Kahaniya {version} · Your library stays on this device',
   },
   search: {
     back: 'Back',
@@ -130,24 +130,25 @@ export const en = {
   privacy: {
     title: 'Privacy policy',
     intro:
-      'This app is a library of stories for adults. This policy describes what information the app collects and how advertising works.',
+      'Desi Stories: Hindi Kahaniya is a library of stories for adult readers. This policy describes what information the app collects and how advertising works.',
     deviceTitle: 'Data that stays on your device',
     deviceBody:
       'Your saved stories, reading progress, theme, and haptics settings are stored locally on your device only. Nothing is uploaded to a server, and no account is created.',
     adsTitle: 'Advertising',
     adsBody:
-      'This app shows advertising to support development. Ads may appear as banners in story lists and as occasional full-screen interstitials at natural breaks.',
+      'Desi Stories: Hindi Kahaniya uses Google AdMob and AdMob mediation to display banner, native, app-open, interstitial, and optional rewarded video ads.',
     adsBullets: [
-      'Ad networks may receive your device/advertising identifier and limited device information to serve and measure ads. You can limit ad tracking in your device settings.',
-      'We do not serve ads based on your story views, saves, or reading progress. Personal app data is not shared with ad networks.',
-      'During development, test ads are used and no revenue is generated.',
+      'Google AdMob and its mediation partners may collect your device advertising ID, IP address, and basic device/diagnostic information to serve, personalize, and measure ads. You can reset or limit ad tracking in your device settings.',
+      'We do not share your saved stories, reading history, or local preferences with ad networks.',
+      'Rewarded video ads only play when you choose to watch one to unlock story audio.',
     ],
     childrenTitle: 'Age rating',
     childrenBody:
       'This app is intended for adult readers. Some stories contain mature themes and sensuality. An age confirmation is shown on first launch.',
     contactTitle: 'Contact',
     contactBody:
-      'Questions about this policy or your data can be sent through the app Settings screen.',
+      'Questions about this policy or your data can be sent to Dubai Explore at kamlesh.thakare5893@gmail.com.',
+    viewOnline: 'View online privacy policy',
     done: 'Done',
   },
   ads: {

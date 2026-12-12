@@ -1,12 +1,12 @@
 import type { ExpoConfig } from 'expo/config';
 
 const config: ExpoConfig = {
-  name: 'Story App 2',
-  slug: 'story-app-2',
+  name: 'Desi Stories: Hindi Kahaniya',
+  slug: 'desi-stories-hindi-kahaniya',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'storyapp2',
+  scheme: 'desistories',
   userInterfaceStyle: 'automatic',
   backgroundColor: '#FBF8F3',
   platforms: ['ios', 'android'],
@@ -17,13 +17,12 @@ const config: ExpoConfig = {
   android: {
     versionCode: 1,
     adaptiveIcon: {
-      backgroundColor: '#FBF8F3',
+      backgroundColor: '#E4D9CE',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
-      monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    package: 'com.storyapp2',
+    package: 'love_story_games.love_story_app.love_stories.love_story_shayari.love',
   },
   web: {
     output: 'single',
@@ -45,7 +44,7 @@ const config: ExpoConfig = {
     [
       'react-native-google-mobile-ads',
       {
-        androidAppId: 'ca-app-pub-3940256099942544~3347511713',
+        androidAppId: 'ca-app-pub-9461789746935863~3013449606',
         iosAppId: 'ca-app-pub-3940256099942544~1444665636',
       },
     ],
@@ -70,13 +69,13 @@ const config: ExpoConfig = {
   extra: {
     ads: {
       provider: 'admob',
-      testMode: true,
+      testMode: false,
       zones: {
-        appOpen: 'ca-app-pub-3940256099942544/9257390708',
-        interstitial: 'ca-app-pub-3940256099942544/1033173712',
-        banner: 'ca-app-pub-3940256099942544/6300978111',
-        native: 'ca-app-pub-3940256099942544/2247696110',
-        rewarded: 'ca-app-pub-3940256099942544/5224354917',
+        appOpen: 'ca-app-pub-9461789746935863/1843854077',
+        interstitial: 'ca-app-pub-9461789746935863/6562097784',
+        banner: 'ca-app-pub-9461789746935863/7495620097',
+        native: 'ca-app-pub-9461789746935863/4470017414',
+        rewarded: 'ca-app-pub-9461789746935863/3229357435',
       },
       interstitialCapPerSession: 3,
       interstitialOnFirstOpen: false,

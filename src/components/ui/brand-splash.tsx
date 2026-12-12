@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 const HOLD = 1300;
 const FADE_OUT = 320;
 
-const brandLogo = require('../../../assets/brand/romantic-stories-logo.jpeg');
+const brandLogo = require('../../../assets/brand/app-logo.png');
 
 type BrandSplashProps = {
   onFinish: () => void;

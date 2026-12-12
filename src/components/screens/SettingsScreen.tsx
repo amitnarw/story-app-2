@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/app-text';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Toggle } from '@/components/ui/toggle';
+import { APP_NAME } from '@/config/branding';
 import { useI18n, type Language } from '@/i18n';
 import { LANGUAGES } from '@/i18n/types';
 import { useSettings, type ReaderFontSize } from '@/store/settings';
@@ -294,7 +295,7 @@ export function SettingsScreen() {
       </View>
 
       <AppText style={{ fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 8 }}>
-        Romantic Stories v{version}
+        {APP_NAME} v{version}
       </AppText>
     </ScrollView>
   );

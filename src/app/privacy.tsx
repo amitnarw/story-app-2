@@ -1,19 +1,27 @@
 import { router } from 'expo-router';
-import { ChevronLeft } from 'lucide-react-native';
-import { View } from 'react-native';
+import { ChevronLeft, ExternalLink } from 'lucide-react-native';
+import { Linking, View } from 'react-native';
 
 import { BulletList, SectionTitle } from '@/components/content/editorial';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Rule } from '@/components/ui/rule';
 import { Screen } from '@/components/ui/screen';
+import { PRIVACY_POLICY_URL } from '@/config/branding';
 import { useI18n } from '@/i18n';
 import { layout } from '@/theme/scale';
+import { useTheme } from '@/theme/ThemeProvider';
 export default function PrivacyScreen() {
   const { t, messages } = useI18n();
+  const { colors } = useTheme();
 
   const goBack = () => {
     router.back();
+  };
+
+  const openOnlinePolicy = () => {
+    void Linking.openURL(PRIVACY_POLICY_URL).catch(() => {});
   };
 
   return (
@@ -69,6 +77,17 @@ export default function PrivacyScreen() {
         <AppText variant="body" className="max-w-[560px]">
           {t('privacy.contactBody')}
         </AppText>
+        <PressableScale
+          accessibilityRole="link"
+          accessibilityLabel={t('privacy.viewOnline')}
+          scaleTo={0.98}
+          onPress={openOnlinePolicy}
+          className="mt-4 flex-row items-center gap-2 self-start py-1.5">
+          <AppText variant="body" font="sans-semibold" style={{ color: colors.accent }}>
+            {t('privacy.viewOnline')}
+          </AppText>
+          <ExternalLink size={16} color={colors.accent} />
+        </PressableScale>
       </View>
 
       <Rule className="mt-12 mb-4" />
