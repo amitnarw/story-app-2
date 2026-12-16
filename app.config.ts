@@ -3,7 +3,7 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   name: 'Desi Stories: Hindi Kahaniya',
   slug: 'desi-stories-hindi-kahaniya',
-  version: '1.0.0',
+  version: '6.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'desistories',
@@ -15,7 +15,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
   },
   android: {
-    versionCode: 1,
+    versionCode: 100,
     adaptiveIcon: {
       backgroundColor: '#E4D9CE',
       foregroundImage: './assets/images/android-icon-foreground.png',
